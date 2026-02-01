@@ -18,70 +18,65 @@ export function VendorBanner({
   missionStatement,
 }: VendorBannerProps) {
   return (
-    <div className="relative bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900" style={{ height: '30vh' }}>
-      {/* Decorative pattern on right */}
-      <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-20">
-        <svg className="w-full h-full" viewBox="0 0 200 200" preserveAspectRatio="none">
-          <defs>
-            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-              <circle cx="10" cy="10" r="1.5" fill="white" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-        </svg>
-      </div>
-
-      {/* Banner Content - Categories */}
-      <div className="relative z-10 h-full flex items-end pb-8 px-6 max-w-7xl mx-auto">
-        <div className="text-white space-y-2">
-          {solutionCategory && solutionCategory.length > 0 && (
-            <ul className="flex flex-wrap gap-4 text-sm">
-              {solutionCategory
-                .filter(cat => !cat.toLowerCase().includes('ai scribing') && !cat.toLowerCase().includes('ai scribe'))
-                .slice(0, 2)
-                .map((cat, idx) => (
-                  <li key={idx} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
-                    {cat}
-                  </li>
-                ))}
-            </ul>
-          )}
+    <div className="relative w-full">
+      {/* Top Banner Background */}
+      <div 
+        className="h-48 lg:h-64 w-full bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 relative overflow-hidden"
+      >
+        {/* Abstract shapes to mimic image 1 */}
+        <div className="absolute top-0 left-0 w-full h-full opacity-30">
+          <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[140%] bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+          <div className="absolute top-[-20%] right-[-10%] w-[50%] h-[140%] bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
+          <div className="absolute bottom-[-20%] left-[20%] w-[50%] h-[140%] bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000"></div>
         </div>
       </div>
 
-      {/* White Card Overlay on Banner - Aligned to the left with main content */}
-      <div className="absolute bottom-0 z-20 w-full">
-        <div className="w-full px-6">
-          <div className="flex flex-col lg:flex-row gap-6">
-            {/* Middle section (68%) - White Card - Aligned to left */}
-            <div className="w-full lg:w-[68%] flex-shrink-0">
-              <div className="bg-white rounded-t-lg rounded-b-none shadow-lg border border-zinc-200 p-6">
-                <div className="flex items-center gap-6">
-                  {/* Company Logo */}
-                  <div className="w-24 h-24 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center flex-shrink-0">
-                    {companyName && (
-                      <div className="text-4xl font-bold text-white">
-                        {companyName.charAt(0)}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Company Name and Overview */}
-                  <div className="flex-1">
-                    <h1 className="text-2xl font-bold text-zinc-900 mb-3">{companyName}</h1>
-                    {(solutionDescription || productDescription || missionStatement) && (
-                        <p className="text-sm text-zinc-700">
-                          {solutionDescription || productDescription || missionStatement}
-                        </p>
-                    )}
-                  </div>
-                </div>
+      {/* Profile Section Overlay */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative -mt-24 lg:-mt-32 flex flex-col items-center">
+          {/* Circular Profile Picture */}
+          <div className="relative">
+            <div className="h-32 w-32 lg:h-48 lg:w-48 rounded-full border-4 border-white bg-white shadow-xl overflow-hidden flex items-center justify-center">
+              <div className="h-full w-full bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center">
+                <span className="text-5xl lg:text-7xl font-bold text-white">
+                  {companyName?.charAt(0)}
+                </span>
               </div>
             </div>
+            {/* Online status indicator */}
+            <div className="absolute bottom-4 right-4 h-5 w-5 bg-emerald-500 border-4 border-white rounded-full"></div>
+          </div>
+
+          {/* Profile Info */}
+          <div className="mt-4 text-center">
+            <div className="flex items-center justify-center gap-2">
+              <h1 className="text-3xl font-bold text-zinc-900">{companyName}</h1>
+              <svg className="w-6 h-6 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M6.267 3.455a3.066 3.066 0 001.745-.713 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.713 3.066 3.066 0 012.812 2.812 3.066 3.066 0 00.713 1.745 3.066 3.066 0 010 3.976 3.066 3.066 0 00-.713 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.713 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.713 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.713-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.713-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" />
+              </svg>
+            </div>
             
-            {/* Spacer for right sidebar (32%) - Products and Compliance */}
-            <div className="hidden lg:block w-[32%] flex-shrink-0"></div>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-zinc-500 text-sm">
+              <div className="flex items-center gap-1">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-10V4m0 10V4m0 10h1m-1 4h1m-1 4h1" />
+                </svg>
+                <span>{solutionCategory?.[0] || 'AI Solution Provider'}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>San Francisco, US</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Joined March 2025</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>

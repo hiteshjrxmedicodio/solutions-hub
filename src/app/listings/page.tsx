@@ -311,7 +311,7 @@ function ListingsContent() {
         onCollapseToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
       
-      <div className={`flex-1 transition-all duration-300 overflow-y-auto h-screen ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"}`}>
+      <div className={`flex-1 transition-all duration-300 overflow-y-auto h-screen bg-zinc-50 ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"}`}>
         <div className="pt-8 pb-12 px-8 h-full">
           {/* Header Card */}
           <div className="bg-gradient-to-r from-zinc-50 to-white rounded-2xl border border-zinc-200 shadow-sm p-8 mb-8">

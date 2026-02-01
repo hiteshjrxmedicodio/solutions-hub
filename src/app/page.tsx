@@ -5,6 +5,8 @@ import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useUserData } from "@/contexts/UserContext";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 function HomeContent() {
   const { user, isLoaded } = useUser();
@@ -14,12 +16,12 @@ function HomeContent() {
   useEffect(() => {
     if (isLoaded && user && !isLoadingUserData && userData) {
       const userEmail = user.emailAddresses[0]?.emailAddress || "";
-      const isSuperAdmin = userEmail === "hitesh.ms24@gmail.com" || userData.role === "superadmin";
+      const isSuperAdmin = userEmail === process.env.SUPER_ADMIN_MAIL_ID || userData.role === "superadmin";
       // Use actingAs role if set, otherwise use actual role
       const effectiveRole = actingAs || userData.role;
       
       // Special case: Link hitesh.ms24@gmail.com to seed-medicodio vendor page (unless acting as customer)
-      if (userEmail === "hitesh.ms24@gmail.com" && !actingAs) {
+      if (userEmail === process.env.SUPER_ADMIN_MAIL_ID && !actingAs) {
         router.push("/vendor/seed-medicodio");
       } else if (effectiveRole === "vendor" && user.id) {
         router.push(`/vendor/${user.id}`);
@@ -60,18 +62,12 @@ function HomeContent() {
           Connect healthcare institutions with cutting-edge AI solutions
         </p>
         <div className="flex gap-4">
-          <a
-            href="/sign-in"
-            className="px-8 py-3 bg-gradient-to-r from-blue-600 to-teal-600 text-white rounded-lg hover:from-blue-700 hover:to-teal-700 transition-all font-medium shadow-lg hover:shadow-xl"
-          >
-            Sign In
-          </a>
-          <a
-            href="/sign-up"
-            className="px-8 py-3 border-2 border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition-all font-medium"
-          >
-            Sign Up
-          </a>
+          <Button asChild size="lg" className="bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white shadow-lg hover:shadow-xl">
+            <Link href="/sign-in">Sign In</Link>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="border-2 border-blue-600 text-blue-600 hover:bg-blue-50">
+            <Link href="/sign-up">Sign Up</Link>
+          </Button>
         </div>
       </main>
     </div>

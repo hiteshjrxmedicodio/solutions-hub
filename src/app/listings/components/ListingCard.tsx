@@ -1,6 +1,10 @@
 "use client";
 
 import React from "react";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Edit, Trash2 } from "lucide-react";
 
 interface ListingCardProps {
   id: string;
@@ -112,75 +116,72 @@ export function ListingCard({
   };
   
   return (
-    <div
+    <Card
       onClick={handleClick}
-      className="group bg-white border border-zinc-200 rounded-xl p-6 hover:shadow-xl hover:border-zinc-300 transition-all duration-200 cursor-pointer h-full flex flex-col hover:-translate-y-0.5"
+      className="group cursor-pointer h-full flex flex-col hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
     >
-      {/* Header */}
-      <div className="flex items-start justify-between mb-4 gap-3">
-        <h3 className="text-lg font-bold text-zinc-900 flex-1 line-clamp-2 group-hover:text-zinc-700 transition-colors">
-          {title}
-        </h3>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {canEditOrDelete && (
-            <div className="flex items-center gap-1">
-              <button
-                onClick={handleEdit}
-                className="p-1.5 hover:bg-zinc-100 rounded-lg transition-colors text-zinc-600 hover:text-zinc-900"
-                title="Edit listing"
-                aria-label="Edit listing"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-              </button>
-              <button
-                onClick={handleDelete}
-                className="p-1.5 hover:bg-red-50 rounded-lg transition-colors text-zinc-600 hover:text-red-600"
-                title="Delete listing"
-                aria-label="Delete listing"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            </div>
-          )}
-          <span className={`px-2.5 py-1 rounded-md text-xs font-semibold border flex-shrink-0 capitalize ${priorityColors[priority]}`}>
-            {priority}
-          </span>
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-lg font-bold text-zinc-900 flex-1 line-clamp-2 group-hover:text-zinc-700 transition-colors">
+            {title}
+          </h3>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {canEditOrDelete && (
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleEdit}
+                  className="h-7 w-7"
+                  title="Edit listing"
+                  aria-label="Edit listing"
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleDelete}
+                  className="h-7 w-7 text-red-600 hover:text-red-700 hover:bg-red-50"
+                  title="Delete listing"
+                  aria-label="Delete listing"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+            <Badge variant="outline" className={`capitalize ${priorityColors[priority]}`}>
+              {priority}
+            </Badge>
+          </div>
         </div>
-      </div>
+      </CardHeader>
       
-      {/* Description */}
-      <p className="text-zinc-600 text-sm leading-relaxed mb-5 line-clamp-3 flex-1">
-        {description}
-      </p>
+      <CardContent className="flex-1 pb-3">
+        <p className="text-zinc-600 text-sm leading-relaxed mb-4 line-clamp-3">
+          {description}
+        </p>
+        
+        {/* Categories */}
+        {category.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {category.slice(0, 3).map((cat, idx) => (
+              <Badge key={idx} variant="secondary" className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100">
+                {cat}
+              </Badge>
+            ))}
+            {category.length > 3 && (
+              <Badge variant="secondary" className="bg-blue-50 text-blue-600 border-blue-200">
+                +{category.length - 3}
+              </Badge>
+            )}
+          </div>
+        )}
+      </CardContent>
       
-      {/* Categories */}
-      {category.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-5">
-          {category.slice(0, 3).map((cat, idx) => (
-            <span
-              key={idx}
-              className="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-xs font-medium border border-blue-200 hover:bg-blue-100 transition-colors"
-            >
-              {cat}
-            </span>
-          ))}
-          {category.length > 3 && (
-            <span className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-medium border border-blue-200">
-              +{category.length - 3}
-            </span>
-          )}
-        </div>
-      )}
-      
-      {/* Footer */}
-      <div className="mt-auto pt-4 border-t border-zinc-100">
-        <div className="flex items-center justify-between">
+      <CardFooter className="pt-4 border-t border-zinc-100">
+        <div className="flex items-center justify-between w-full">
           <span className="text-zinc-500 font-medium text-xs">{formatDate(createdAt)}</span>
-          {/* Active/Inactive Toggle - Only for customer owners (not vendors, not superadmins), in bottom right corner */}
           {canToggleStatus && (
             <div className="flex items-center gap-1.5">
               <span className={`text-xs font-medium ${isActive ? 'text-green-600' : 'text-zinc-500'}`}>
@@ -206,8 +207,8 @@ export function ListingCard({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </CardFooter>
+    </Card>
   );
 }
 
