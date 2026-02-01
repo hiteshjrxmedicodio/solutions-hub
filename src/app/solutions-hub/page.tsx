@@ -1,22 +1,49 @@
 "use client";
 
+import { SolutionsGrid } from "./components/SolutionsGrid";
 import { OnboardingGuard } from "@/components/OnboardingGuard";
-import { SearchBar } from "./components/SearchBar";
+import { useUser } from "@clerk/nextjs";
+import { useUserData } from "@/contexts/UserContext";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
-export default function SolutionsHub() {
-  return (
-    <OnboardingGuard>
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-3xl flex flex-col items-center gap-8 -mt-20">
-          {/* Title */}
-          <h1 className="text-4xl md:text-5xl font-semibold text-gray-900 tracking-tight">
-            Solution Hub
-          </h1>
+function SolutionsHubContent() {
+  const { user, isLoaded } = useUser();
+  const { userData, isLoading: isLoadingUserData } = useUserData();
+  const router = useRouter();
+  const userRole = userData?.role;
 
-          {/* Search Bar Container */}
-          <SearchBar />
+  useEffect(() => {
+    // Redirect vendors away from Solutions Hub
+    if (isLoaded && !isLoadingUserData && user && userRole === "seller") {
+      router.push("/profile");
+    }
+  }, [isLoaded, isLoadingUserData, user, userRole, router]);
+
+  // Show loading while checking user role
+  if (!isLoaded || isLoadingUserData) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-zinc-600">Loading...</p>
         </div>
       </div>
+    );
+  }
+
+  // If vendor, don't render (will redirect)
+  if (userRole === "seller") {
+    return null;
+  }
+
+  return <SolutionsGrid />;
+}
+
+export default function SolutionsHubPage() {
+  return (
+    <OnboardingGuard>
+      <SolutionsHubContent />
     </OnboardingGuard>
   );
 }

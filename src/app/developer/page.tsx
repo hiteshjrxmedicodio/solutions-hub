@@ -6,81 +6,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sidebar } from "@/components/Sidebar";
 
-const developerSections = [
-  {
-    id: "automation",
-    name: "Automation Center",
-    description: "Manage automated workflows and agents",
-    href: "/developer/automation",
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="h-5 w-5"
-      >
-        <path d="M12 2L2 7l10 5 10-5-10-5z" />
-        <path d="M2 17l10 5 10-5M2 12l10 5 10-5" />
-      </svg>
-    ),
-    color: "purple",
-  },
-  {
-    id: "ingestion",
-    name: "Ingestion Centre",
-    description: "Manage data ingestion and processing",
-    href: "/developer/ingestion",
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="h-5 w-5"
-      >
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <polyline points="17 8 12 3 7 8" />
-        <line x1="12" y1="3" x2="12" y2="15" />
-      </svg>
-    ),
-    color: "blue",
-  },
-  {
-    id: "onboarding",
-    name: "Onboarding Phase",
-    description: "Manage user onboarding process",
-    href: "/developer/onboarding",
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="h-5 w-5"
-      >
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-      </svg>
-    ),
-    color: "teal",
-  },
-];
+// Removed developerSections array
 
 export default function DeveloperPage() {
   const { user, isLoaded } = useUser();
   const router = useRouter();
-  const pathname = usePathname();
   const userEmail = user?.emailAddresses[0]?.emailAddress || "";
   const userRole = user?.publicMetadata?.role as string | undefined;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -88,7 +18,6 @@ export default function DeveloperPage() {
 
   // Check if user is super admin
   const isSuperAdmin = userEmail === "hitesh.ms24@gmail.com" || userRole === "superadmin";
-
 
   useEffect(() => {
     if (isLoaded && !user) {
@@ -124,9 +53,9 @@ export default function DeveloperPage() {
         onCollapseToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
 
-      <div className="flex pt-24">
+      <div className="flex pt-24 justify-center">
         {/* Main Content */}
-        <main className={`flex-1 mr-[280px] p-8 transition-all duration-300 ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"}`}>
+        <main className={`flex-1 max-w-5xl p-8 transition-all duration-300 ${isSidebarCollapsed ? "ml-16" : "ml-64"}`}>
           <div className="mb-8">
             <h1 className="text-4xl font-bold text-zinc-900 mb-2">
               Developer Mode
@@ -137,7 +66,7 @@ export default function DeveloperPage() {
           </div>
 
           {/* Admin Info */}
-          <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
+          <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6 mb-8">
             <div className="flex items-start gap-3">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -164,72 +93,50 @@ export default function DeveloperPage() {
               </div>
             </div>
           </div>
-        </main>
 
-        {/* Sidebar Card - Developer Mode (Right Side) */}
-        <aside className="w-fit fixed right-6 top-[140px] z-40">
-          <div className="bg-white/80 backdrop-blur-xl border border-zinc-200 rounded-2xl overflow-hidden">
-            <div className="p-6">
-              <div className="mb-6">
-                <h2 className="text-2xl font-bold text-zinc-900 mb-1 whitespace-nowrap">
-                  Developer Mode
-                </h2>
-                <p className="text-sm text-zinc-600 whitespace-nowrap">
-                  System administration tools
+          {/* Onboarding Phase Card */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Link
+              href="/developer/onboarding"
+              className="group relative flex flex-col gap-4 p-8 rounded-2xl bg-white border border-zinc-200 shadow-sm hover:shadow-md hover:border-teal-200 transition-all duration-200"
+            >
+              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-teal-50 to-transparent rounded-bl-full -z-10 opacity-0 group-hover:opacity-100 transition-opacity" />
+
+              <div className="p-3 bg-teal-50 text-teal-600 rounded-xl w-fit group-hover:scale-110 transition-transform duration-200">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-8 w-8"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+
+              <div>
+                <h3 className="text-2xl font-semibold text-zinc-900 mb-2 group-hover:text-teal-700 transition-colors">
+                  Onboarding Phase
+                </h3>
+                <p className="text-zinc-500 leading-relaxed">
+                  Manage user onboarding process, review applications, and handle vendor approvals efficiently.
                 </p>
               </div>
 
-              <nav className="space-y-2">
-                {developerSections.map((section) => {
-                  const isActive = pathname?.startsWith(section.href);
-                  const colorClasses = {
-                    purple: isActive
-                      ? "bg-purple-100 text-purple-700 border-purple-300"
-                      : "hover:bg-purple-50 text-zinc-700 hover:text-purple-700",
-                    blue: isActive
-                      ? "bg-blue-100 text-blue-700 border-blue-300"
-                      : "hover:bg-blue-50 text-zinc-700 hover:text-blue-700",
-                    teal: isActive
-                      ? "bg-teal-100 text-teal-700 border-teal-300"
-                      : "hover:bg-teal-50 text-zinc-700 hover:text-teal-700",
-                  };
-
-                  return (
-                    <Link
-                      key={section.id}
-                      href={section.href}
-                      className={`flex flex-col gap-2 px-4 py-3 rounded-lg border transition-colors ${
-                        colorClasses[section.color as keyof typeof colorClasses]
-                      } ${isActive ? "border-2" : "border-transparent"}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`p-2 rounded-lg flex-shrink-0 ${
-                            isActive
-                              ? section.color === "purple"
-                                ? "bg-purple-200"
-                                : section.color === "blue"
-                                ? "bg-blue-200"
-                                : section.color === "teal"
-                                ? "bg-teal-200"
-                                : "bg-zinc-200"
-                              : "bg-zinc-200"
-                          }`}
-                        >
-                          {section.icon}
-                        </div>
-                        <div className="font-medium text-sm whitespace-nowrap">{section.name}</div>
-                      </div>
-                      <div className="text-xs text-zinc-500 pl-11">
-                        {section.description}
-                      </div>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
+              <div className="mt-4 flex items-center text-teal-600 font-medium text-sm group-hover:translate-x-1 transition-transform">
+                Access Dashboard
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+            </Link>
           </div>
-        </aside>
+        </main>
       </div>
     </div>
   );
