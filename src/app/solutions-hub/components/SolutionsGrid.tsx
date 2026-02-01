@@ -81,48 +81,26 @@ export function SolutionsGrid() {
     return matchesCategory;
   });
 
-  // Helper to generate unique widths for a 6-column grid (total 6 per row)
-  const getUniqueWidths = (count: number, rowIdx: number): number[] => {
-    if (count === 3) {
-      if (rowIdx % 3 === 0) return [3, 1, 2];
-      if (rowIdx % 3 === 1) return [2, 2, 2];
-      return [2, 1, 3];
-    }
-    if (count === 2) return [3, 3];
-    if (count === 1) return [6];
-    return Array(count).fill(Math.floor(6 / count));
+  // Helper to generate unique sizes for a masonry-like grid
+  const getCardSize = (id: number, index: number) => {
+    // Width: 10-15% of screen width. 
+    // In an 8-column grid, 1 col = 12.5% of the container width.
+    // Height: 10-15% of screen height.
+    
+    // Most cards are 1 column (12.5%), some are 2 columns (25%) for chaos
+    const widthOptions = [1, 1, 1, 1, 1, 2]; 
+    // Heights are 12-16 spans of 1vh (12% to 16% of screen height)
+    const heightOptions = [12, 13, 14, 15, 16]; 
+    
+    // Use id and index for deterministic randomness
+    const wIdx = Math.abs((id * 13 + index) % widthOptions.length);
+    const hIdx = Math.abs((id * 7 + index * 3) % heightOptions.length);
+    
+    return {
+      cols: widthOptions[wIdx],
+      rows: heightOptions[hIdx]
+    };
   };
-
-  // Helper to generate unique heights (rows span in grid)
-  const getUniqueHeights = (count: number, rowIdx: number): number[] => {
-    const heights: number[] = [];
-    const baseHeight = 13;
-    for (let i = 0; i < count; i++) {
-      let h = baseHeight + (rowIdx % 2); // Simpler variance
-      heights.push(Math.round(h));
-    }
-    return heights;
-  };
-
-  // Group cards into rows
-  const filteredRows: Array<{ cards: CardData[]; widths: number[]; heights: number[] }> = [];
-  let currentCardIdx = 0;
-  let rowIdx = 0;
-
-  while (currentCardIdx < filteredCards.length) {
-    const count = 3;
-    const rowCards = filteredCards.slice(currentCardIdx, currentCardIdx + count);
-    if (rowCards.length === 0) break;
-
-    filteredRows.push({
-      cards: rowCards,
-      widths: getUniqueWidths(rowCards.length, rowIdx),
-      heights: getUniqueHeights(rowCards.length, rowIdx),
-    });
-
-    currentCardIdx += count;
-    rowIdx++;
-  }
 
   return (
     <main className="fixed inset-0 bg-white flex" style={{ width: "100vw", height: "100vh", margin: 0, padding: 0, maxWidth: "100vw", overflow: "hidden", position: "relative" }}>
@@ -146,51 +124,51 @@ export function SolutionsGrid() {
         }}
       >
         <ScrollableGrid>
-          <div className="flex flex-col w-full min-h-full bg-white px-12 pt-12 pb-20">
+          <div className="flex flex-col w-full min-h-full bg-white px-6 md:px-8 pt-10 pb-20">
             {/* Header Title */}
-            <div className="flex flex-col items-center mb-10">
-              <h1 className="text-5xl font-bold text-zinc-900 tracking-tight">Solution Hub</h1>
+            <div className="flex flex-col items-center mb-8">
+              <h1 className="text-3xl md:text-4xl font-bold text-zinc-900 tracking-tight">Solutions Hub</h1>
             </div>
 
             {/* Natural Language Filter Header */}
-            <div className="flex items-center justify-center gap-4 mb-14 text-xl font-bold text-zinc-900">
+            <div className="flex flex-wrap items-center justify-center gap-3 mb-10 text-base md:text-xl font-bold text-zinc-900 px-4">
               <span className="whitespace-nowrap">Show me</span>
               <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger className="!bg-white border-2 border-blue-400 rounded-lg px-4 py-3 text-zinc-900 hover:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all cursor-pointer w-auto min-w-[180px] text-left font-normal h-auto text-base data-[placeholder]:text-zinc-400">
+                <SelectTrigger className="!bg-white border border-zinc-200 rounded-full px-4 py-2 text-zinc-900 hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-100 transition-all cursor-pointer w-auto min-w-[120px] text-left font-semibold h-auto text-sm md:text-base shadow-sm">
                   <SelectValue placeholder="all" />
                 </SelectTrigger>
-                <SelectContent className="!bg-white border border-zinc-200 rounded-lg shadow-xl overflow-hidden">
+                <SelectContent className="!bg-white border border-zinc-200 rounded-xl shadow-xl overflow-hidden min-w-[200px]">
                   {categories.map((cat, index) => (
                     <div key={cat}>
                       <SelectItem
                         value={cat}
-                        className="text-zinc-900 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 cursor-pointer transition-colors text-base py-3 px-4 border-none"
+                        className="text-zinc-900 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 cursor-pointer transition-colors text-sm py-2.5 px-4 border-none"
                       >
                         {cat}
                       </SelectItem>
                       {index < categories.length - 1 && (
-                        <div className="border-b border-zinc-100" />
+                        <div className="border-b border-zinc-50" />
                       )}
                     </div>
                   ))}
                 </SelectContent>
               </Select>
-              <span className="whitespace-nowrap">solutions, in</span>
+              <span className="whitespace-nowrap">startups, hiring in</span>
               <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-                <SelectTrigger className="!bg-white border-2 border-blue-400 rounded-lg px-4 py-3 text-zinc-900 hover:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all cursor-pointer w-auto min-w-[180px] text-left font-normal h-auto text-base data-[placeholder]:text-zinc-400">
+                <SelectTrigger className="!bg-white border border-zinc-200 rounded-full px-4 py-2 text-zinc-900 hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-100 transition-all cursor-pointer w-auto min-w-[140px] text-left font-semibold h-auto text-sm md:text-base shadow-sm">
                   <SelectValue placeholder="any city" />
                 </SelectTrigger>
-                <SelectContent className="!bg-white border border-zinc-200 rounded-lg shadow-xl overflow-hidden">
+                <SelectContent className="!bg-white border border-zinc-200 rounded-xl shadow-xl overflow-hidden min-w-[200px]">
                   {locations.map((loc, index) => (
                     <div key={loc}>
                       <SelectItem
                         value={loc}
-                        className="text-zinc-900 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 cursor-pointer transition-colors text-base py-3 px-4 border-none"
+                        className="text-zinc-900 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 cursor-pointer transition-colors text-sm py-2.5 px-4 border-none"
                       >
                         {loc}
                       </SelectItem>
                       {index < locations.length - 1 && (
-                        <div className="border-b border-zinc-100" />
+                        <div className="border-b border-zinc-50" />
                       )}
                     </div>
                   ))}
@@ -198,39 +176,51 @@ export function SolutionsGrid() {
               </Select>
             </div>
 
-            {/* Robust 6-column Grid */}
+            {/* Masonry-style 3-column Grid */}
             <div
-              className="grid transition-all duration-300 max-w-7xl mx-auto w-full"
+              className="grid w-full max-w-[1400px] mx-auto"
               style={{
-                gridTemplateColumns: "repeat(6, 1fr)",
-                gridAutoRows: "12px",
-                gridAutoFlow: "row dense",
-                gap: "32px",
-                boxSizing: "border-box",
-                padding: "4px",
+                gridTemplateColumns: "repeat(3, 1fr)",
+                gridAutoRows: "auto",
+                gap: "24px",
+                alignItems: "start" 
               }}
             >
-              {filteredRows.map((row) => {
-                const elements: React.ReactNode[] = [];
+              {/* Column 1 */}
+              <div className="flex flex-col gap-6">
+                {filteredCards.filter((_, i) => i % 3 === 0).map((card, idx) => (
+                  <SolutionCard
+                    key={`col1-${card.id}`}
+                    {...card}
+                    cols={1}
+                    rows={1} // Height is handled by content + padding in CSS columns approach usually, but here we just stack flex items
+                  />
+                ))}
+              </div>
+              
+              {/* Column 2 */}
+              <div className="flex flex-col gap-6">
+                {filteredCards.filter((_, i) => i % 3 === 1).map((card, idx) => (
+                  <SolutionCard
+                    key={`col2-${card.id}`}
+                    {...card}
+                    cols={1}
+                    rows={1}
+                  />
+                ))}
+              </div>
 
-                row.cards.forEach((card, cIdx) => {
-                  elements.push(
-                    <SolutionCard
-                      key={`card-${card.id}`}
-                      id={card.id}
-                      title={card.title}
-                      description={card.description}
-                      category={card.category}
-                      cols={row.widths[cIdx]}
-                      rows={row.heights[cIdx]}
-                      isBlank={false}
-                      userId={card.userId}
-                    />
-                  );
-                });
-
-                return elements;
-              })}
+              {/* Column 3 */}
+              <div className="flex flex-col gap-6">
+                {filteredCards.filter((_, i) => i % 3 === 2).map((card, idx) => (
+                  <SolutionCard
+                    key={`col3-${card.id}`}
+                    {...card}
+                    cols={1}
+                    rows={1}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </ScrollableGrid>
