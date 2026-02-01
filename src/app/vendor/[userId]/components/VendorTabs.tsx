@@ -66,10 +66,10 @@ const AVAILABLE_SECTIONS = [
   },
 ];
 
-export function VendorTabs({ 
-  activeTab, 
-  onTabChange, 
-  isVendorOwner = false, 
+export function VendorTabs({
+  activeTab,
+  onTabChange,
+  isVendorOwner = false,
   isSuperAdmin = false,
   enabledSections = ["overview", "updates", "testimonials", "contact", "solved"],
   enabledSubSections = [],
@@ -95,68 +95,56 @@ export function VendorTabs({
     <div className="flex justify-center border-b border-zinc-200 mb-8 overflow-x-auto">
       <div className="flex items-center gap-12 px-6">
         {enabledSections.includes("overview") && (
-            <button
-              onClick={() => onTabChange("overview")}
-              className={`py-4 px-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
-                activeTab === "overview"
-                  ? "text-blue-600 border-blue-600"
-                  : "text-zinc-500 border-transparent hover:text-zinc-800"
+          <button
+            onClick={() => onTabChange("overview")}
+            className={`py-4 px-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${activeTab === "overview"
+              ? "text-blue-600 border-blue-600"
+              : "text-zinc-500 border-transparent hover:text-zinc-800"
               }`}
-            >
-              Profile
-            </button>
+          >
+            Profile
+          </button>
         )}
+        <button
+          onClick={() => onTabChange("products")}
+          className={`py-4 px-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${activeTab === "products"
+            ? "text-blue-600 border-blue-600"
+            : "text-zinc-500 border-transparent hover:text-zinc-800"
+            }`}
+        >
+          Products
+        </button>
+
         {enabledSections.includes("updates") && (
-            <button
-              onClick={() => onTabChange("updates")}
-              className={`py-4 px-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
-                activeTab === "updates"
-                  ? "text-blue-600 border-blue-600"
-                  : "text-zinc-500 border-transparent hover:text-zinc-800"
+          <button
+            onClick={() => onTabChange("updates")}
+            className={`py-4 px-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${activeTab === "updates"
+              ? "text-blue-600 border-blue-600"
+              : "text-zinc-500 border-transparent hover:text-zinc-800"
               }`}
-            >
-              Activity
-            </button>
+          >
+            Activity
+          </button>
         )}
-        {enabledSections.includes("solved") && (
-            <button
-              onClick={() => onTabChange("solved")}
-              className={`py-4 px-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                activeTab === "solved"
-                  ? "text-blue-600 border-blue-600"
-                  : "text-zinc-500 border-transparent hover:text-zinc-800"
-              }`}
-            >
-              Projects
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                activeTab === "solved" ? "bg-blue-50 text-blue-600" : "bg-zinc-100 text-zinc-500"
-              }`}>
-                3
-              </span>
-            </button>
-        )}
-        {enabledSections.includes("contact") && (
-            <button
-              onClick={() => onTabChange("contact")}
-              className={`py-4 px-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
-                activeTab === "contact"
-                  ? "text-blue-600 border-blue-600"
-                  : "text-zinc-500 border-transparent hover:text-zinc-800"
-              }`}
-            >
-              Connections
-            </button>
-        )}
-        
+        <button
+          onClick={() => onTabChange("compliance")}
+          className={`py-4 px-2 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${activeTab === "compliance"
+            ? "text-blue-600 border-blue-600"
+            : "text-zinc-500 border-transparent hover:text-zinc-800"
+            }`}
+        >
+          Compliance
+        </button>
+
         {/* Add Section Button - Only visible for vendor owner or super admin */}
         {showAddSection && (
           <div className="flex items-center border-l border-zinc-200 pl-8 ml-4">
-              <button
-                onClick={() => setShowAddSectionModal(true)}
-                className="px-4 py-1.5 border border-blue-600 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors text-sm font-semibold whitespace-nowrap"
-              >
-                Add Section
-              </button>
+            <button
+              onClick={() => setShowAddSectionModal(true)}
+              className="px-4 py-1.5 border border-blue-600 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors text-sm font-semibold whitespace-nowrap"
+            >
+              Add Section
+            </button>
           </div>
         )}
       </div>

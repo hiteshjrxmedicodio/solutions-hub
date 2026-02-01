@@ -15,28 +15,39 @@ export async function scrapeWebsite(url: string): Promise<string> {
   try {
     // Dynamically import puppeteer
     const puppeteer = await import('puppeteer');
-    
+
     const browser = await puppeteer.default.launch({
       headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox'],
     });
-    
+
     const page = await browser.newPage();
-    
+
     // Set a reasonable timeout
     await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
-    
+
     // Extract text content from the page
     const content = await page.evaluate(() => {
       // Remove script and style elements
       const scripts = document.querySelectorAll('script, style, nav, footer, header');
       scripts.forEach(el => el.remove());
-      
+
       // Get main content
       const body = document.body.innerText || '';
       const title = document.title || '';
       const metaDescription = document.querySelector('meta[name="description"]')?.getAttribute('content') || '';
-      
+
+      // Extract links
+      const links: { text: string; href: string }[] = [];
+      const linkElements = Array.from(document.querySelectorAll('a'));
+      linkElements.forEach(a => {
+        const href = a.getAttribute('href');
+        const text = a.innerText.trim();
+        if (href && text && !href.startsWith('javascript:') && !href.startsWith('#')) {
+          links.push({ text, href });
+        }
+      });
+
       // Try to find product-specific sections
       const productSections: string[] = [];
       const productSelectors = [
@@ -48,7 +59,7 @@ export async function scrapeWebsite(url: string): Promise<string> {
         '[id*="service"]',
         'section h2, section h3',
       ];
-      
+
       productSelectors.forEach(selector => {
         try {
           const elements = document.querySelectorAll(selector);
@@ -62,17 +73,18 @@ export async function scrapeWebsite(url: string): Promise<string> {
           // Ignore selector errors
         }
       });
-      
+
       return {
         title,
         metaDescription,
         body: body.substring(0, 15000), // Increased to 15k characters for better product detection
         productSections: productSections.slice(0, 20), // Limit to 20 product sections
+        links: links.slice(0, 100), // Include first 100 links
       };
     });
-    
+
     await browser.close();
-    
+
     return JSON.stringify(content);
   } catch (error: any) {
     console.error("Error scraping website:", error);
@@ -103,7 +115,7 @@ export async function extractSectionData(
   try {
     // Load section-specific prompt
     const promptTemplate = await loadPrompt(promptName);
-    
+
     // Replace placeholder with actual website content
     const prompt = promptTemplate.replace('{{WEBSITE_CONTENT}}', websiteContent);
 
@@ -127,7 +139,7 @@ export async function extractSectionData(
 
     const responseText = completion.choices[0]?.message?.content || "{}";
     const parsedData = JSON.parse(responseText);
-    
+
     console.log(`Successfully extracted ${sectionName}`);
     return parsedData;
   } catch (error: any) {
@@ -266,10 +278,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Scrape website
-    const websiteContent = await scrapeWebsite(validUrl.toString());
+    const rawContent = await scrapeWebsite(validUrl.toString());
+    const parsedContent = JSON.parse(rawContent);
+    const apiData = JSON.stringify({ ...parsedContent, websiteUrl: validUrl.toString() });
 
     // Extract vendor data using OpenAI
-    const vendorData = await extractVendorData(websiteContent);
+    const vendorData = await extractVendorData(apiData);
 
     // Ensure website field is set
     vendorData.website = validUrl.toString();
@@ -324,12 +338,12 @@ export async function POST(request: NextRequest) {
     });
 
     // Handle backward compatibility: if integrationsRequired exists but integrationCategories doesn't have data
-    if (vendorData.integrationsRequired && Array.isArray(vendorData.integrationsRequired) && 
-        Object.values(vendorData.integrationCategories).every((arr: any) => Array.isArray(arr) && arr.length === 0)) {
+    if (vendorData.integrationsRequired && Array.isArray(vendorData.integrationsRequired) &&
+      Object.values(vendorData.integrationCategories).every((arr: any) => Array.isArray(arr) && arr.length === 0)) {
       // Try to categorize old format integrations
       const ehrKeywords = ["epic", "cerner", "allscripts", "nextgen", "eclinicalworks", "athenahealth", "meditech"];
       const paymentKeywords = ["stripe", "square", "paypal", "authorize", "braintree", "adyen"];
-      
+
       vendorData.integrationsRequired.forEach((integration: string) => {
         const lowerIntegration = integration.toLowerCase();
         if (ehrKeywords.some(keyword => lowerIntegration.includes(keyword))) {
@@ -339,19 +353,19 @@ export async function POST(request: NextRequest) {
         }
       });
     }
-    
+
     // If otherIntegrations is provided directly, ensure it's a string
     if (vendorData.otherIntegrations && Array.isArray(vendorData.otherIntegrations)) {
       vendorData.otherIntegrations = vendorData.otherIntegrations.join(", ");
     }
-    
+
     // Post-process: Move integrations from otherIntegrations to correct categories if they're mis-categorized
     // Also fetch actual integration names from database for better matching
     try {
       const { default: connectDB } = await import("@/lib/db");
       const { default: Integration } = await import("@/models/Integration");
       await connectDB();
-      
+
       const allIntegrations = await Integration.find({}).sort({ name: 1 });
       const integrationsByCategory: Record<string, string[]> = {
         EHRs: [],
@@ -360,42 +374,42 @@ export async function POST(request: NextRequest) {
         Communication: [],
         Analytics: []
       };
-      
+
       allIntegrations.forEach((integration: any) => {
         const category = integration.category;
         if (integrationsByCategory[category]) {
           integrationsByCategory[category].push(integration.name.toLowerCase());
         }
       });
-      
+
       if (vendorData.otherIntegrations && typeof vendorData.otherIntegrations === "string") {
         const otherIntegrationsList = vendorData.otherIntegrations.split(",").map((item: string) => item.trim()).filter(Boolean);
         const remainingOther: string[] = [];
-        
+
         otherIntegrationsList.forEach((integration: string) => {
           const lowerIntegration = integration.toLowerCase();
           let categorized = false;
-          
+
           // Check each category for matches
           for (const [category, integrationNames] of Object.entries(integrationsByCategory)) {
-            const match = integrationNames.find((name: string) => 
-              lowerIntegration === name || 
-              lowerIntegration.includes(name) || 
+            const match = integrationNames.find((name: string) =>
+              lowerIntegration === name ||
+              lowerIntegration.includes(name) ||
               name.includes(lowerIntegration) ||
               // Handle variations like "athenahealth" vs "athena health"
               lowerIntegration.replace(/\s+/g, '') === name.replace(/\s+/g, '') ||
               name.replace(/\s+/g, '') === lowerIntegration.replace(/\s+/g, '')
             );
-            
+
             if (match) {
               // Find the original name from database to preserve correct casing
-              const originalIntegration = allIntegrations.find((i: any) => 
-                i.name.toLowerCase() === match || 
+              const originalIntegration = allIntegrations.find((i: any) =>
+                i.name.toLowerCase() === match ||
                 i.name.toLowerCase().replace(/\s+/g, '') === lowerIntegration.replace(/\s+/g, '')
               );
-              
+
               const normalizedName = originalIntegration ? originalIntegration.name : integration;
-              
+
               if (!vendorData.integrationCategories[category].includes(normalizedName)) {
                 vendorData.integrationCategories[category].push(normalizedName);
               }
@@ -403,13 +417,13 @@ export async function POST(request: NextRequest) {
               break;
             }
           }
-          
+
           // If not categorized, keep it in otherIntegrations
           if (!categorized) {
             remainingOther.push(integration);
           }
         });
-        
+
         // Update otherIntegrations with only uncategorized items
         vendorData.otherIntegrations = remainingOther.join(", ");
       }
@@ -419,17 +433,17 @@ export async function POST(request: NextRequest) {
       if (vendorData.otherIntegrations && typeof vendorData.otherIntegrations === "string") {
         const otherIntegrationsList = vendorData.otherIntegrations.split(",").map((item: string) => item.trim()).filter(Boolean);
         const remainingOther: string[] = [];
-        
+
         const ehrKeywords = ["epic", "cerner", "allscripts", "nextgen", "eclinicalworks", "athenahealth", "athena", "meditech", "greenway", "advancedmd", "carecloud", "drchrono", "kareo", "practice fusion", "veradigm", "altera", "medhost", "simplepractice", "therapynotes", "theranest"];
         const paymentKeywords = ["stripe", "square", "paypal", "authorize", "braintree", "adyen", "worldpay", "payline", "payment depot", "elavon"];
         const formsKeywords = ["jotform", "typeform", "formstack", "wufoo", "google forms", "microsoft forms", "formassembly", "123formbuilder", "cognito forms", "formsite"];
         const communicationKeywords = ["twilio", "vonage", "ringcentral", "zoom", "microsoft teams", "slack", "whatsapp", "telegram", "signal", "webex", "sendgrid", "mailchimp"];
         const analyticsKeywords = ["tableau", "power bi", "google analytics", "mixpanel", "amplitude", "looker", "qlik", "sisense", "domo", "chartio"];
-        
+
         otherIntegrationsList.forEach((integration: string) => {
           const lowerIntegration = integration.toLowerCase();
           let categorized = false;
-          
+
           // Check EHRs
           if (ehrKeywords.some((keyword: string) => lowerIntegration.includes(keyword) || keyword.includes(lowerIntegration))) {
             if (!vendorData.integrationCategories.EHRs.includes(integration)) {
@@ -465,21 +479,21 @@ export async function POST(request: NextRequest) {
             }
             categorized = true;
           }
-          
+
           if (!categorized) {
             remainingOther.push(integration);
           }
         });
-        
+
         vendorData.otherIntegrations = remainingOther.join(", ");
       }
     }
-    
+
     // Process otherIntegrationsByCategory - ensure it's properly formatted
     if (!vendorData.otherIntegrationsByCategory) {
       vendorData.otherIntegrationsByCategory = {};
     }
-    
+
     // Ensure each category has a string value
     categories.forEach((category) => {
       if (!vendorData.otherIntegrationsByCategory[category]) {
@@ -494,7 +508,7 @@ export async function POST(request: NextRequest) {
         vendorData.otherIntegrationsByCategory[category] = String(vendorData.otherIntegrationsByCategory[category] || "").trim();
       }
     });
-    
+
     // Clean up old fields
     delete vendorData.integrationsRequired;
 

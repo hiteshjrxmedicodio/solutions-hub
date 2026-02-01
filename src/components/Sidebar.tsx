@@ -54,7 +54,7 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
     const fetchUnreadCount = async () => {
       try {
         const response = await fetch("/api/notifications?filter=unread");
-        
+
         if (!response.ok) {
           // If response is not OK, don't throw but log and set count to 0
           console.warn(`Failed to fetch notifications: ${response.status} ${response.statusText}`);
@@ -83,14 +83,14 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
 
     // Initial fetch
     fetchUnreadCount();
-    
+
     // Poll every 30 seconds for new notifications
     const interval = setInterval(fetchUnreadCount, 30000);
-    
+
     // Also refresh when window regains focus
     const handleFocus = () => fetchUnreadCount();
     window.addEventListener('focus', handleFocus);
-    
+
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', handleFocus);
@@ -99,7 +99,7 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
 
   // Cache user display info in localStorage
   const USER_DISPLAY_CACHE_KEY = "user_display_cache";
-  
+
   // Get cached user display info
   const getCachedUserDisplay = () => {
     if (typeof window === "undefined") return null;
@@ -126,7 +126,7 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
 
   // Get cached display info on mount
   const [cachedDisplay, setCachedDisplay] = useState<{ email: string; initial: string; imageUrl?: string } | null>(null);
-  
+
   // Load cache on client side only
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -148,16 +148,16 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
       } else {
         initial = user.emailAddresses[0]?.emailAddress[0]?.toUpperCase() || "U";
       }
-      
+
       const email = user.emailAddresses[0]?.emailAddress || "";
       const imageUrl = user.imageUrl;
-      
+
       const displayInfo = {
         email,
         initial,
         imageUrl,
       };
-      
+
       cacheUserDisplay(displayInfo.email, displayInfo.initial, displayInfo.imageUrl);
       setCachedDisplay(displayInfo);
     }
@@ -201,7 +201,7 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node) &&
-          buttonRef.current && !buttonRef.current.contains(event.target as Node)) {
+        buttonRef.current && !buttonRef.current.contains(event.target as Node)) {
         setIsProfileDropdownOpen(false);
       }
     };
@@ -221,7 +221,7 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
       // Check for Cmd+S (Mac) or Ctrl+S (Windows/Linux)
       if ((event.metaKey || event.ctrlKey) && event.key === 's') {
         event.preventDefault(); // Prevent browser save dialog
-        
+
         // On desktop, toggle collapsed state; on mobile, toggle open/close
         if (onCollapseToggleRef.current && window.innerWidth >= 1024) {
           // Desktop: toggle collapsed state
@@ -282,73 +282,88 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
     hasNotification?: boolean;
     onClick?: (e: React.MouseEvent) => void;
   }> = [
-    {
-      name: "Dashboard",
-      href: "/dashboard",
-      icon: (
-        <div className="relative">
+      {
+        name: "Dashboard",
+        href: "/dashboard",
+        icon: (
+          <div className="relative">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0">
+              <rect x="3" y="3" width="7" height="7" />
+              <rect x="14" y="3" width="7" height="7" />
+              <rect x="14" y="14" width="7" height="7" />
+              <rect x="3" y="14" width="7" height="7" />
+            </svg>
+            {unreadNotificationCount > 0 && (
+              <span className="absolute -top-1 -right-1 h-3 w-3 bg-red-500 rounded-full border-2 border-white"></span>
+            )}
+          </div>
+        ),
+        visible: true,
+        hasNotification: unreadNotificationCount > 0,
+      },
+      {
+        name: "Solutions Hub",
+        href: "/solutions-hub",
+        icon: (
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0">
-            <rect x="3" y="3" width="7" height="7" />
-            <rect x="14" y="3" width="7" height="7" />
-            <rect x="14" y="14" width="7" height="7" />
-            <rect x="3" y="14" width="7" height="7" />
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+            <line x1="12" y1="22.08" x2="12" y2="12" />
           </svg>
-          {unreadNotificationCount > 0 && (
-            <span className="absolute -top-1 -right-1 h-3 w-3 bg-red-500 rounded-full border-2 border-white"></span>
-          )}
-        </div>
-      ),
-      visible: true,
-      hasNotification: unreadNotificationCount > 0,
-    },
-    {
-      name: "Solutions Hub",
-      href: "/solutions-hub",
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-          <line x1="12" y1="22.08" x2="12" y2="12" />
-        </svg>
-      ),
-      visible: true,
-    },
-    {
-      name: "Listings",
-      href: "/listings",
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <polyline points="14 2 14 8 20 8" />
-          <line x1="16" y1="13" x2="8" y2="13" />
-          <line x1="16" y1="17" x2="8" y2="17" />
-          <polyline points="10 9 9 9 8 9" />
-        </svg>
-      ),
-      visible: effectiveRole !== "vendor" || isSuperAdmin,
-    },
-    {
-      name: "Proposals",
-      href: "/proposals",
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0">
-          <path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-      ),
-      visible: effectiveRole === "customer" || isSuperAdmin,
-    },
-    {
-      name: "Developer Mode",
-      href: "/developer",
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0">
-          <path d="M12 2L2 7l10 5 10-5-10-5z" />
-          <path d="M2 17l10 5 10-5M2 12l10 5 10-5" />
-        </svg>
-      ),
-      visible: isSuperAdmin,
-    },
-  ];
+        ),
+        visible: true,
+      },
+      {
+        name: "Solution Agent",
+        href: "/solution-agent",
+        icon: (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0 text-blue-600">
+            <path d="M12 8V4H8" />
+            <rect width="16" height="12" x="4" y="8" rx="2" />
+            <path d="M2 14h2" />
+            <path d="M20 14h2" />
+            <path d="M15 13v2" />
+            <path d="M9 13v2" />
+          </svg>
+        ),
+        visible: true,
+      },
+      {
+        name: "Listings",
+        href: "/listings",
+        icon: (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+            <polyline points="10 9 9 9 8 9" />
+          </svg>
+        ),
+        visible: effectiveRole !== "vendor" || isSuperAdmin,
+      },
+      {
+        name: "Proposals",
+        href: "/proposals",
+        icon: (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0">
+            <path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        ),
+        visible: effectiveRole === "customer" || isSuperAdmin,
+      },
+      {
+        name: "Developer Mode",
+        href: "/developer",
+        icon: (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 flex-shrink-0">
+            <path d="M12 2L2 7l10 5 10-5-10-5z" />
+            <path d="M2 17l10 5 10-5M2 12l10 5 10-5" />
+          </svg>
+        ),
+        visible: isSuperAdmin,
+      },
+    ];
 
   return (
     <>
@@ -363,9 +378,8 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 h-full bg-white border-r border-zinc-200 z-50 transition-all duration-300 ease-in-out ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:translate-x-0 ${isCollapsed ? "lg:w-16" : "lg:w-64"} flex flex-col`}
+        className={`fixed top-0 left-0 h-full bg-white border-r border-zinc-200 z-50 transition-all duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"
+          } lg:translate-x-0 ${isCollapsed ? "lg:w-16" : "lg:w-64"} flex flex-col`}
       >
         {/* Header */}
         <div className={`border-b border-zinc-200 ${isCollapsed ? "p-4" : "p-6"}`}>
@@ -410,29 +424,43 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
               .filter((link) => link.visible)
               .map((link) => {
                 const isActive = pathname === link.href || pathname?.startsWith(link.href + "/");
-                const Component = link.onClick ? 'button' : Link;
-                const linkProps = link.onClick 
-                  ? { onClick: (e: React.MouseEvent) => { e.preventDefault(); link.onClick!(e); onClose(); } }
-                  : { href: link.href, onClick: onClose };
-                
+
                 return (
                   <li key={link.href}>
-                    <Component
-                      {...linkProps}
-                      className={`w-full flex items-center ${isCollapsed ? "justify-center px-2" : "gap-3 px-4"} py-3 rounded-lg transition-colors relative ${
-                        isActive
-                          ? "bg-gradient-to-r from-blue-50 to-teal-50 text-zinc-900 font-medium"
-                          : "text-zinc-600 hover:bg-gradient-to-r hover:from-blue-50 hover:via-teal-50 hover:to-emerald-50 hover:text-zinc-900"
-                      }`}
-                      title={isCollapsed ? link.name : undefined}
-                    >
-                      <div className={isCollapsed ? "flex items-center justify-center" : ""}>
-                        {link.icon}
-                      </div>
-                      {!isCollapsed && (
-                        <span className="flex-1">{link.name}</span>
-                      )}
-                    </Component>
+                    {link.onClick ? (
+                      <button
+                        onClick={(e) => { e.preventDefault(); link.onClick!(e); onClose(); }}
+                        className={`w-full flex items-center ${isCollapsed ? "justify-center px-2" : "gap-3 px-4"} py-3 rounded-lg transition-colors relative ${isActive
+                            ? "bg-gradient-to-r from-blue-50 to-teal-50 text-zinc-900 font-medium"
+                            : "text-zinc-600 hover:bg-gradient-to-r hover:from-blue-50 hover:via-teal-50 hover:to-emerald-50 hover:text-zinc-900"
+                          }`}
+                        title={isCollapsed ? link.name : undefined}
+                      >
+                        <div className={isCollapsed ? "flex items-center justify-center" : ""}>
+                          {link.icon}
+                        </div>
+                        {!isCollapsed && (
+                          <span className="flex-1 text-left">{link.name}</span>
+                        )}
+                      </button>
+                    ) : (
+                      <Link
+                        href={link.href}
+                        onClick={onClose}
+                        className={`w-full flex items-center ${isCollapsed ? "justify-center px-2" : "gap-3 px-4"} py-3 rounded-lg transition-colors relative ${isActive
+                            ? "bg-gradient-to-r from-blue-50 to-teal-50 text-zinc-900 font-medium"
+                            : "text-zinc-600 hover:bg-gradient-to-r hover:from-blue-50 hover:via-teal-50 hover:to-emerald-50 hover:text-zinc-900"
+                          }`}
+                        title={isCollapsed ? link.name : undefined}
+                      >
+                        <div className={isCollapsed ? "flex items-center justify-center" : ""}>
+                          {link.icon}
+                        </div>
+                        {!isCollapsed && (
+                          <span className="flex-1">{link.name}</span>
+                        )}
+                      </Link>
+                    )}
                   </li>
                 );
               })}
@@ -465,7 +493,7 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
                     </span>
                   )}
                 </button>
-                
+
                 {/* Profile Dropdown */}
                 {isProfileDropdownOpen && (
                   <div
@@ -565,25 +593,25 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
                         )}
                       </>
                     ) : (
-                    <button
+                      <button
                         onClick={() => handleProfileClick()}
-                      className="w-full px-4 py-2.5 text-left text-sm text-zinc-900 hover:bg-gradient-to-r hover:from-blue-50 hover:via-teal-50 hover:to-emerald-50 transition-colors flex items-center gap-3"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="h-4 w-4"
+                        className="w-full px-4 py-2.5 text-left text-sm text-zinc-900 hover:bg-gradient-to-r hover:from-blue-50 hover:via-teal-50 hover:to-emerald-50 transition-colors flex items-center gap-3"
                       >
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                        <circle cx="12" cy="7" r="4" />
-                      </svg>
-                      <span>Profile</span>
-                    </button>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-4 w-4"
+                        >
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                          <circle cx="12" cy="7" r="4" />
+                        </svg>
+                        <span>Profile</span>
+                      </button>
                     )}
                     {/* Settings option for superadmin */}
                     {isSuperAdmin && (
@@ -641,12 +669,12 @@ export function Sidebar({ isOpen, onToggle, onClose, isCollapsed = false, onColl
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-zinc-900 truncate">{userEmail}</p>
                   <p className="text-xs text-zinc-500">
-                    {isSuperAdmin 
-                      ? "Super Admin" 
-                      : userRole === "vendor" 
-                        ? "Vendor" 
-                        : userRole === "customer" 
-                          ? "Customer" 
+                    {isSuperAdmin
+                      ? "Super Admin"
+                      : userRole === "vendor"
+                        ? "Vendor"
+                        : userRole === "customer"
+                          ? "Customer"
                           : "User"}
                   </p>
                 </div>

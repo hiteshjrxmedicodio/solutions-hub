@@ -20,14 +20,92 @@ export function VendorBanner({
   return (
     <div className="relative w-full">
       {/* Top Banner Background */}
-      <div 
-        className="h-48 lg:h-64 w-full bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 relative overflow-hidden"
+      <div
+        className="h-48 lg:h-64 w-full bg-slate-50 relative overflow-hidden border-b border-zinc-100"
       >
-        {/* Abstract shapes to mimic image 1 */}
-        <div className="absolute top-0 left-0 w-full h-full opacity-30">
-          <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[140%] bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
-          <div className="absolute top-[-20%] right-[-10%] w-[50%] h-[140%] bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
-          <div className="absolute bottom-[-20%] left-[20%] w-[50%] h-[140%] bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000"></div>
+        {/* Abstract Geometrics with subtle randomness */}
+        <div className="absolute inset-0 opacity-60 pointer-events-none">
+          {/* Large Background Shapes */}
+          <div
+            className="absolute rounded-[80px] mix-blend-multiply opacity-20 filter blur-2xl"
+            style={{
+              width: '800px',
+              height: '800px',
+              backgroundColor: '#dbeafe', // blue-100
+              left: '-200px',
+              top: '-300px',
+              transform: `rotate(${companyName.length * 5}deg)`
+            }}
+          ></div>
+
+          <div
+            className="absolute rounded-[100px] mix-blend-multiply opacity-15 filter blur-3xl"
+            style={{
+              width: '600px',
+              height: '600px',
+              backgroundColor: '#f0fdfa', // teal-50
+              right: '-100px',
+              top: '-150px',
+              transform: `rotate(-${companyName.length * 7}deg)`
+            }}
+          ></div>
+
+          {/* Overlapping Squares/Rectangles */}
+          <div className="absolute w-[500px] h-[500px] bg-blue-100/40 rounded-[60px] rotate-[15deg] -left-20 -top-40 mix-blend-multiply transition-transform duration-1000"></div>
+          <div className="absolute w-[400px] h-[400px] bg-teal-50/60 rounded-[40px] -rotate-[10deg] right-10 -top-20 mix-blend-multiply"></div>
+
+          {/* Decorative Large Frame */}
+          <div
+            className="absolute border-[1.5px] border-indigo-100/30 rounded-[40px]"
+            style={{
+              width: '450px',
+              height: '450px',
+              left: '50%',
+              top: '-100px',
+              transform: `translateX(-50%) rotate(${companyName.length * 3}deg)`
+            }}
+          ></div>
+
+          {/* Random 'Threads' */}
+          <svg className="absolute inset-0 w-full h-full opacity-30">
+            {[...Array(6)].map((_, i) => (
+              <path
+                key={i}
+                d={`M${-100 + (i * 200)} ${-50} Q ${400 + (i * 100)} ${100 + (i * 20)} ${1200} ${300 + (i * 50)}`}
+                fill="none"
+                stroke="#94a3b8"
+                strokeWidth="0.5"
+                className="opacity-40"
+              />
+            ))}
+            {[...Array(4)].map((_, i) => (
+              <path
+                key={`v-${i}`}
+                d={`M${200 + (i * 300)} ${-100} L ${100 + (i * 250)} ${500}`}
+                fill="none"
+                stroke="#cbd5e1"
+                strokeWidth="0.5"
+                className="opacity-30"
+              />
+            ))}
+          </svg>
+
+          {/* Thread/Line Patterns */}
+          <div className="absolute inset-0 flex flex-col justify-around py-4 opacity-20">
+            {[...Array(12)].map((_, i) => (
+              <div
+                key={i}
+                className="h-[0.5px] w-full bg-gradient-to-r from-transparent via-slate-300 to-transparent"
+                style={{
+                  transform: `rotate(${(i * 3) - 15}deg) translateY(${i * 2}px) scale(1.5)`,
+                  opacity: (12 - i) / 20
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Subtle dots for texture */}
+          <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, #e2e8f0 0.5px, transparent 0.5px)', backgroundSize: '32px 32px' }}></div>
         </div>
       </div>
 
@@ -37,7 +115,7 @@ export function VendorBanner({
           {/* Circular Profile Picture */}
           <div className="relative">
             <div className="h-32 w-32 lg:h-48 lg:w-48 rounded-full border-4 border-white bg-white shadow-xl overflow-hidden flex items-center justify-center">
-              <div className="h-full w-full bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center">
+              <div className="h-full w-full bg-blue-600 flex items-center justify-center">
                 <span className="text-5xl lg:text-7xl font-bold text-white">
                   {companyName?.charAt(0)}
                 </span>
@@ -55,7 +133,7 @@ export function VendorBanner({
                 <path d="M6.267 3.455a3.066 3.066 0 001.745-.713 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.713 3.066 3.066 0 012.812 2.812 3.066 3.066 0 00.713 1.745 3.066 3.066 0 010 3.976 3.066 3.066 0 00-.713 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.713 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.713 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.713-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.713-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" />
               </svg>
             </div>
-            
+
             <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-zinc-500 text-sm">
               <div className="flex items-center gap-1">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

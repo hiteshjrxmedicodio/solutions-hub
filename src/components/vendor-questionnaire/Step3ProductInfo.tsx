@@ -3,14 +3,11 @@
 import { useMemo } from "react";
 import { VendorStepProps } from "./types";
 import { FormField, Input, Textarea } from "../questionnaire/FormField";
-import { useProductParser } from "./hooks/useProductParser";
 
 const MIN_OVERVIEW_LENGTH = 50;
 const MAX_OVERVIEW_LENGTH = 2000;
 
 export const Step3ProductInfo = ({ formData, updateField, errors = {}, touchedFields = new Set() }: VendorStepProps) => {
-  const { isParsing, parseError, parseProductUrl } = useProductParser();
-
   const getFieldError = (field: string, index?: number) => {
     const fieldKey = index !== undefined ? `${field}.${index}` : field;
     return touchedFields.has(fieldKey) ? errors[fieldKey] : undefined;
@@ -34,21 +31,6 @@ export const Step3ProductInfo = ({ formData, updateField, errors = {}, touchedFi
     updateField("products", newProducts);
   };
 
-  const handleAutoFill = (index: number) => {
-    const product = products[index];
-    if (product?.url) {
-      parseProductUrl(product.url, index, (data) => {
-        const newProducts = [...products];
-        newProducts[index] = {
-          ...newProducts[index],
-          name: data.name || newProducts[index].name,
-          overview: data.overview || newProducts[index].overview,
-        };
-        updateField("products", newProducts);
-      });
-    }
-  };
-
   const getOverviewCharCount = (overview: string | undefined) => {
     const overviewStr = overview || "";
     const length = overviewStr.length;
@@ -60,6 +42,41 @@ export const Step3ProductInfo = ({ formData, updateField, errors = {}, touchedFi
       isWarning: remaining < 100,
       isError: remaining < 0,
     };
+  };
+
+  const getFullUrl = (url: string | undefined): string => {
+    if (!url) return "";
+
+    // If it already starts with http/https, it's absolute
+    if (/^https?:\/\//i.test(url)) {
+      return url;
+    }
+
+    // If it's a relative URL, prepend the company website
+    let baseUrl = formData.website || "";
+    if (!baseUrl) return url;
+
+    // Normalize base URL
+    if (!baseUrl.startsWith("http")) {
+      baseUrl = `https://${baseUrl}`;
+    }
+    const normalizedBase = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
+
+    // Normalize relative path
+    let path = url;
+    if (path.startsWith("./")) path = path.slice(2);
+    else if (path.startsWith("/")) path = path.slice(1);
+
+    return `${normalizedBase}/${path}`;
+  };
+
+  // Function to resolve relative URL to absolute and update state
+  const handleResolveUrl = (index: number) => {
+    const product = products[index];
+    if (product?.url && !/^https?:\/\//i.test(product.url)) {
+      const absoluteUrl = getFullUrl(product.url);
+      updateProduct(index, "url", absoluteUrl);
+    }
   };
 
   // Get the first product (primary product)
@@ -154,43 +171,39 @@ export const Step3ProductInfo = ({ formData, updateField, errors = {}, touchedFi
           <FormField
             label="Product URL"
           >
-            <div className="space-y-2">
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <Input
-                    type="url"
-                    name="productUrl-0"
-                    data-field="products.0.url"
-                    value={primaryProduct.url || ""}
-                    onChange={(e) => updateProduct(0, "url", e.target.value)}
-                    placeholder="Optional: Direct link to the product page or documentation"
-                    error={false}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleAutoFill(0)}
-                  disabled={!primaryProduct.url || isParsing[0]}
-                  className="px-4 py-2 bg-zinc-900 text-white rounded-lg text-sm font-medium hover:bg-zinc-800 transition-all disabled:opacity-50 disabled:bg-zinc-400 flex items-center gap-2 whitespace-nowrap min-w-[100px] justify-center"
-                >
-                  {isParsing[0] ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    <>
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                      </svg>
-                      Auto-fill
-                    </>
-                  )}
-                </button>
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <Input
+                  type="text"
+                  name="productUrl-0"
+                  data-field="products.0.url"
+                  value={primaryProduct.url || ""}
+                  onChange={(e) => updateProduct(0, "url", e.target.value)}
+                  onBlur={() => handleResolveUrl(0)}
+                  placeholder="Optional: Direct link to the product page or documentation"
+                  error={false}
+                />
               </div>
-              {parseError[0] && (
-                <p className="text-xs text-red-500 mt-1">{parseError[0]}</p>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const fullUrl = getFullUrl(primaryProduct.url);
+                  if (fullUrl) {
+                    // Update state to full URL if it's not already
+                    if (primaryProduct.url !== fullUrl) {
+                      updateProduct(0, "url", fullUrl);
+                    }
+                    window.open(fullUrl, '_blank');
+                  }
+                }}
+                disabled={!primaryProduct.url}
+                className="px-4 py-2 bg-zinc-900 text-white rounded-lg text-sm font-medium hover:bg-zinc-800 transition-all disabled:opacity-50 disabled:bg-zinc-400 flex items-center gap-2 whitespace-nowrap"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+                Visit
+              </button>
             </div>
           </FormField>
         </div>
@@ -284,43 +297,39 @@ export const Step3ProductInfo = ({ formData, updateField, errors = {}, touchedFi
                   <FormField
                     label="Product URL"
                   >
-                    <div className="space-y-2">
-                      <div className="flex gap-2">
-                        <div className="flex-1">
-                          <Input
-                            type="url"
-                            name={`productUrl-${actualIndex}`}
-                            data-field={`products.${actualIndex}.url`}
-                            value={product.url || ""}
-                            onChange={(e) => updateProduct(actualIndex, "url", e.target.value)}
-                            placeholder="Optional: Direct link to the product page or documentation"
-                            error={false}
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleAutoFill(actualIndex)}
-                          disabled={!product.url || isParsing[actualIndex]}
-                          className="px-4 py-2 bg-zinc-900 text-white rounded-lg text-sm font-medium hover:bg-zinc-800 transition-all disabled:opacity-50 disabled:bg-zinc-400 flex items-center gap-2 whitespace-nowrap min-w-[100px] justify-center"
-                        >
-                          {isParsing[actualIndex] ? (
-                            <>
-                              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                              Analyzing...
-                            </>
-                          ) : (
-                            <>
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                              </svg>
-                              Auto-fill
-                            </>
-                          )}
-                        </button>
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        <Input
+                          type="text"
+                          name={`productUrl-${actualIndex}`}
+                          data-field={`products.${actualIndex}.url`}
+                          value={product.url || ""}
+                          onChange={(e) => updateProduct(actualIndex, "url", e.target.value)}
+                          onBlur={() => handleResolveUrl(actualIndex)}
+                          placeholder="Optional: Direct link to the product page or documentation"
+                          error={false}
+                        />
                       </div>
-                      {parseError[actualIndex] && (
-                        <p className="text-xs text-red-500 mt-1">{parseError[actualIndex]}</p>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const fullUrl = getFullUrl(product.url);
+                          if (fullUrl) {
+                            // Update state to full URL if it's not already
+                            if (product.url !== fullUrl) {
+                              updateProduct(actualIndex, "url", fullUrl);
+                            }
+                            window.open(fullUrl, '_blank');
+                          }
+                        }}
+                        disabled={!product.url}
+                        className="px-4 py-2 bg-zinc-900 text-white rounded-lg text-sm font-medium hover:bg-zinc-800 transition-all disabled:opacity-50 disabled:bg-zinc-400 flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        Visit
+                      </button>
                     </div>
                   </FormField>
                 </div>

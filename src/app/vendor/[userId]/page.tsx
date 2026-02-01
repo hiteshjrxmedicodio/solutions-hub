@@ -6,6 +6,7 @@ import { useUser } from "@clerk/nextjs";
 import { Sidebar } from "@/components/Sidebar";
 import { VendorBanner } from "./components/VendorBanner";
 import { VendorTabs } from "./components/VendorTabs";
+import { CompanyOverviewSection } from "./components/CompanyOverviewSection";
 import { ProductListSection } from "./components/ProductListSection";
 import { ComplianceSection } from "./components/ComplianceSection";
 import { OverviewTabContent } from "./components/OverviewTabContent";
@@ -129,7 +130,9 @@ interface VendorData {
   }>;
 }
 
-const SUPER_ADMIN_EMAIL =process.env.SUPER_ADMIN_MAIL_ID;
+const SUPER_ADMIN_EMAIL = process.env.SUPER_ADMIN_MAIL_ID;
+
+import { ProductQuestionnaire } from "./components/ProductQuestionnaire";
 
 export default function VendorDetailPage() {
   const params = useParams();
@@ -141,6 +144,7 @@ export default function VendorDetailPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
+  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [enabledSections, setEnabledSections] = useState<string[]>([
     "overview",
     "updates",
@@ -176,7 +180,7 @@ export default function VendorDetailPage() {
       try {
         setLoading(true);
         setError(null);
-        
+
         // Special case: medicodio and seed-medicodio use a special endpoint
         let endpoint;
         if (isMedicodio && isSuperAdmin) {
@@ -185,13 +189,13 @@ export default function VendorDetailPage() {
           // If vendor is viewing their own page OR superadmin, use private endpoint (allows unapproved profiles)
           endpoint = `/api/vendor/${userId}`;
         } else {
-        // Otherwise, use public endpoint (only approved profiles)
+          // Otherwise, use public endpoint (only approved profiles)
           endpoint = `/api/vendor/public/${userId}`;
         }
-        
+
         const response = await fetch(endpoint);
         const data = await response.json();
-        
+
         if (!response.ok || !data.success) {
           // Handle 404 more gracefully
           if (response.status === 404) {
@@ -204,7 +208,7 @@ export default function VendorDetailPage() {
           setVendor(null);
           return;
         }
-        
+
         if (data.success && data.data) {
           setVendor(data.data);
         } else {
@@ -388,15 +392,15 @@ export default function VendorDetailPage() {
 
   if (loading || !userLoaded) {
     return (
-        <div className="min-h-screen bg-gradient-to-br from-zinc-50 to-zinc-100 flex overflow-y-auto" style={{ height: "100vh", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
-          <Sidebar
-            isOpen={isSidebarOpen}
-            onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
-            onClose={() => setIsSidebarOpen(false)}
-            isCollapsed={isSidebarCollapsed}
-            onCollapseToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+      <div className="min-h-screen bg-gradient-to-br from-zinc-50 to-zinc-100 flex overflow-y-auto" style={{ height: "100vh", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+        <Sidebar
+          isOpen={isSidebarOpen}
+          onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+          onClose={() => setIsSidebarOpen(false)}
+          isCollapsed={isSidebarCollapsed}
+          onCollapseToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         />
-          <div className={`flex-1 transition-all duration-300 ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"} max-w-7xl mx-auto px-6 py-16 pt-8 flex items-center justify-center`}>
+        <div className={`flex-1 transition-all duration-300 ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"} max-w-7xl mx-auto px-6 py-16 pt-8 flex items-center justify-center`}>
           <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
             <div className="text-zinc-600">Loading vendor profile...</div>
@@ -438,7 +442,7 @@ export default function VendorDetailPage() {
         </div>
       );
     }
-    
+
     return (
       <div className="min-h-screen bg-gradient-to-br from-zinc-50 to-zinc-100 flex overflow-y-auto" style={{ height: "100vh", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
         <Sidebar
@@ -466,10 +470,10 @@ export default function VendorDetailPage() {
         isCollapsed={isSidebarCollapsed}
         onCollapseToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
-      
+
       <div className={`flex-1 transition-all duration-300 ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"}`}>
         <div className="w-full px-[5%] py-10">
-          <div className="max-w-7xl mx-auto bg-white rounded-3xl shadow-xl border border-zinc-200 overflow-hidden">
+          <div className="w-full bg-white rounded-3xl shadow-xl border border-zinc-200 overflow-hidden">
             {/* Banner */}
             <VendorBanner
               companyName={vendor.companyName}
@@ -482,8 +486,8 @@ export default function VendorDetailPage() {
 
             {/* Navigation Tabs - Centered Below Banner */}
             <div className="w-full bg-white border-b border-zinc-100 px-10">
-              <VendorTabs 
-                activeTab={activeTab} 
+              <VendorTabs
+                activeTab={activeTab}
                 onTabChange={setActiveTab}
                 isVendorOwner={isVendorOwner}
                 isSuperAdmin={isSuperAdmin}
@@ -494,13 +498,13 @@ export default function VendorDetailPage() {
                     const newSections = prev.includes(sectionId)
                       ? prev.filter((id) => id !== sectionId)
                       : [...prev, sectionId];
-                    
+
                     if (activeTab === sectionId && !newSections.includes(sectionId)) {
                       if (newSections.length > 0) {
                         setActiveTab(newSections[0]);
                       }
                     }
-                    
+
                     return newSections;
                   });
                 }}
@@ -523,96 +527,114 @@ export default function VendorDetailPage() {
                 {/* Left Column - Profile Details & Stats (approx 32%) */}
                 <div className="w-full lg:w-[32%] space-y-10">
                   {/* Profile Completion Card */}
-                  <div className="bg-zinc-50 rounded-2xl border border-zinc-100 p-8 shadow-sm">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-bold text-zinc-900">Complete your profile</h3>
-                      <span className="text-sm font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">82%</span>
-                    </div>
-                    <div className="w-full bg-zinc-200 rounded-full h-2.5 mb-6">
-                      <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: '82%' }}></div>
-                    </div>
-                    <p className="text-sm text-zinc-500 leading-relaxed">
-                      Add more details to reach 100% and increase your visibility to buyers.
-                    </p>
-                  </div>
 
-                  {/* Profile Details */}
-                  <div className="space-y-10">
-                    <h3 className="font-bold text-zinc-900 text-xl tracking-tight">Profile</h3>
-                    
-                    <div className="space-y-10">
-                      <div>
-                        <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-5">ABOUT</h4>
-                        <div className="space-y-5">
-                          <div className="flex items-center gap-4 text-sm text-zinc-600">
-                            <div className="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 shadow-sm">
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                            </div>
-                            <span className="font-semibold text-zinc-900">{vendor.companyName}</span>
-                          </div>
-                          <div className="flex items-center gap-4 text-sm text-zinc-600">
-                            <div className="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 shadow-sm">
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-10V4m0 10V4m0 10h1m-1 4h1m-1 4h1" /></svg>
-                            </div>
-                            <span className="font-semibold text-zinc-900">AI Department</span>
-                          </div>
-                          <div className="flex items-center gap-4 text-sm text-zinc-600">
-                            <div className="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 shadow-sm">
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
-                            </div>
-                            <span className="font-semibold text-zinc-900">{vendor.location?.state}, {vendor.location?.country}</span>
-                          </div>
-                        </div>
+
+                  {/* Sidebar - Dynamically switching content based on activeTab */}
+                  {activeTab === "overview" ? (
+                    /* Company Overview now in sidebar for Profile tab */
+                    <div className="bg-white rounded-xl border border-zinc-200 p-8 shadow-sm">
+                      <CompanyOverviewSection
+                        companyName={vendor.companyName}
+                        companyType={vendor.companyType}
+                        website={vendor.website}
+                        foundedYear={vendor.foundedYear}
+                        location={vendor.location}
+                        companySize={vendor.companySize}
+                        missionStatement={vendor.missionStatement}
+                        headquarters={vendor.headquarters}
+                        isEditable={isVendorOwner || isSuperAdmin}
+                        onSave={handleSectionSave}
+                      />
+                    </div>
+                  ) : (
+                    /* Default Product List in sidebar for other tabs */
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-bold text-zinc-900 text-xl tracking-tight">Products</h3>
+                        {(isVendorOwner || isSuperAdmin) && (
+                          <button
+                            onClick={() => setIsProductModalOpen(true)}
+                            className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all shadow-sm"
+                            title="Add Product"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                          </button>
+                        )}
                       </div>
 
-                      <div>
-                        <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-5">CONTACTS</h4>
-                        <div className="space-y-5">
-                          <div className="flex items-center gap-4 text-sm text-zinc-600">
-                            <div className="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 shadow-sm font-bold text-sm">@</div>
-                            <span className="font-semibold text-zinc-900 truncate">{vendor.primaryContact?.email || 'contact@site.com'}</span>
-                          </div>
-                          <div className="flex items-center gap-4 text-sm text-zinc-600">
-                            <div className="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center justify-center text-zinc-400 shadow-sm">
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                      <div className="space-y-4">
+                        {vendor.products && vendor.products.length > 0 ? (
+                          vendor.products.map((product, index) => (
+                            <div key={index} className="bg-white rounded-xl border border-zinc-200 p-5 shadow-sm hover:shadow-md transition-all group cursor-pointer" onClick={() => setActiveTab("products")}>
+                              <div className="flex items-start justify-between mb-2">
+                                <h4 className="font-semibold text-zinc-900 group-hover:text-blue-600 transition-colors">{product.name}</h4>
+                                <svg className="w-5 h-5 text-zinc-300 group-hover:text-blue-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                                </svg>
+                              </div>
+                              <p className="text-sm text-zinc-500 line-clamp-2 leading-relaxed">{product.description}</p>
+                              {product.category && product.category.length > 0 && (
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                  {product.category.slice(0, 2).map((cat, i) => (
+                                    <span key={i} className="text-[10px] font-medium text-zinc-500 bg-zinc-100 px-2 py-1 rounded-md uppercase tracking-wide">
+                                      {cat}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                            <span className="font-semibold text-zinc-900">{vendor.primaryContact?.phone || '+1 (609) 972-22-22'}</span>
+                          ))
+                        ) : (
+                          <div className="text-center p-6 bg-zinc-50 rounded-xl border border-zinc-100 border-dashed">
+                            <p className="text-sm text-zinc-500">No products listed.</p>
                           </div>
-                        </div>
+                        )}
                       </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Right Column - Main Feed & Content (approx 68%) */}
                 <div className="w-full lg:w-[68%]">
                   {/* Conditional Tab Content rendering */}
                   {activeTab === "overview" ? (
-                    <div className="space-y-10">
-                      <OverviewTabContent
-                        productDescription={vendor.productDescription}
-                        solutionDescription={vendor.solutionDescription}
-                        targetSpecialties={vendor.targetSpecialties}
-                        specialtiesPerformance={vendor.specialtiesPerformance}
-                        keyMetrics={vendor.keyMetrics}
-                        deploymentOptions={vendor.deploymentOptions}
-                        integrationCapabilities={vendor.integrationCapabilities}
-                        targetInstitutionTypes={vendor.targetInstitutionTypes}
-                        technologyStack={vendor.technologyStack}
-                        integrations={vendor.integrations}
-                        enabledSubSections={enabledSubSections}
-                        isEditable={isVendorOwner || isSuperAdmin}
-                        onSave={handleSectionSave}
-                      />
-                    </div>
-                  ) : activeTab === "updates" ? (
-                    <UpdatesTabContent
-                      updates={vendor.updates}
-                      futureRoadmap={vendor.futureRoadmap}
+                    <ContactTabContent
+                      companyName={vendor.companyName}
+                      companyType={vendor.companyType}
+                      website={vendor.website}
+                      foundedYear={vendor.foundedYear}
+                      location={vendor.location}
+                      companySize={vendor.companySize}
+                      missionStatement={vendor.missionStatement}
+                      headquarters={vendor.headquarters}
+                      primaryContact={vendor.primaryContact}
+                      secondaryContact={vendor.secondaryContact}
+                      demoLink={vendor.demoLink}
+                      trialLink={vendor.trialLink}
+                      teamMembers={vendor.teamMembers}
                       enabledSubSections={enabledSubSections}
                       isEditable={isVendorOwner || isSuperAdmin}
                       onSave={handleSectionSave}
                     />
+                  ) : activeTab === "updates" ? (
+                    <div className="space-y-10">
+                      <UpdatesTabContent
+                        updates={vendor.updates}
+                        futureRoadmap={vendor.futureRoadmap}
+                        enabledSubSections={enabledSubSections}
+                        isEditable={isVendorOwner || isSuperAdmin}
+                        onSave={handleSectionSave}
+                      />
+                      <div className="pt-10 border-t border-zinc-200">
+                        <h2 className="text-2xl font-bold text-zinc-900 mb-6">Solved Projects</h2>
+                        <SolvedProjectsTabContent
+                          vendorUserId={vendor.userId}
+                          enabledSubSections={enabledSubSections}
+                        />
+                      </div>
+                    </div>
                   ) : activeTab === "testimonials" ? (
                     <TestimonialsTabContent
                       testimonials={vendor.customerTestimonials}
@@ -635,30 +657,31 @@ export default function VendorDetailPage() {
                         }
                       }}
                     />
-                  ) : activeTab === "contact" ? (
-                    <ContactTabContent
-                      companyName={vendor.companyName}
-                      companyType={vendor.companyType}
-                      website={vendor.website}
-                      foundedYear={vendor.foundedYear}
-                      location={vendor.location}
-                      companySize={vendor.companySize}
-                      missionStatement={vendor.missionStatement}
-                      headquarters={vendor.headquarters}
-                      primaryContact={vendor.primaryContact}
-                      secondaryContact={vendor.secondaryContact}
-                      demoLink={vendor.demoLink}
-                      trialLink={vendor.trialLink}
-                      teamMembers={vendor.teamMembers}
-                      enabledSubSections={enabledSubSections}
-                      isEditable={isVendorOwner || isSuperAdmin}
-                      onSave={handleSectionSave}
-                    />
-                  ) : activeTab === "solved" ? (
-                    <SolvedProjectsTabContent
-                      vendorUserId={vendor.userId}
-                      enabledSubSections={enabledSubSections}
-                    />
+                  ) : activeTab === "compliance" ? (
+                    <div className="bg-white rounded-xl shadow-sm border border-zinc-200 p-8">
+                      <ComplianceSection
+                        complianceCertifications={vendor.complianceCertifications}
+                        certificationDocuments={vendor.certificationDocuments}
+                      />
+                    </div>
+                  ) : activeTab === "products" ? (
+                    <div className="space-y-10">
+                      <OverviewTabContent
+                        productDescription={vendor.productDescription}
+                        solutionDescription={vendor.solutionDescription}
+                        targetSpecialties={vendor.targetSpecialties}
+                        specialtiesPerformance={vendor.specialtiesPerformance}
+                        keyMetrics={vendor.keyMetrics}
+                        deploymentOptions={vendor.deploymentOptions}
+                        integrationCapabilities={vendor.integrationCapabilities}
+                        targetInstitutionTypes={vendor.targetInstitutionTypes}
+                        technologyStack={vendor.technologyStack}
+                        integrations={vendor.integrations}
+                        enabledSubSections={enabledSubSections}
+                        isEditable={isVendorOwner || isSuperAdmin}
+                        onSave={handleSectionSave}
+                      />
+                    </div>
                   ) : null}
                 </div>
               </div>
@@ -666,6 +689,13 @@ export default function VendorDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Product Questionnaire Modal */}
+      <ProductQuestionnaire
+        isOpen={isProductModalOpen}
+        onClose={() => setIsProductModalOpen(false)}
+        onSave={handleProductAdd}
+      />
     </div>
   );
 }

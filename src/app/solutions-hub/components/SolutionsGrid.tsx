@@ -2,9 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { SolutionCard } from "./SolutionCard";
-import { SearchBarCard } from "./SearchBarCard";
 import { ScrollableGrid } from "./ScrollableGrid";
 import { Sidebar } from "@/components/Sidebar";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface CardData {
   id: number;
@@ -20,9 +26,10 @@ export function SolutionsGrid() {
   const [cards, setCards] = useState<CardData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState<string>("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedLocation, setSelectedLocation] = useState("any city");
 
   useEffect(() => {
     async function fetchCards() {
@@ -64,173 +71,58 @@ export function SolutionsGrid() {
     );
   }
 
-  // Zone boundaries - split cards into top, middle, and bottom zones
-  const TOP_ZONE_SIZE = 8; // First 8 cards in top zone
-  const MIDDLE_ZONE_START = 8; // Middle zone starts after top
-  const MIDDLE_ZONE_SIZE = 12; // 12 cards in middle zone (includes search bar area)
-  const BOTTOM_ZONE_START = TOP_ZONE_SIZE + MIDDLE_ZONE_SIZE;
+  // Get unique categories for dropdown
+  const categories = ["all", ...new Set(cards.map(c => c.category).filter(Boolean) as string[])];
+  const locations = ["any city", "San Francisco", "New York", "Remote", "London", "Berlin"];
 
-  // Constraint: Cards should be 20-25% of screen width or height
-  // 20% of 12 columns = 2.4, 25% of 12 columns = 3
-  // So allow 2-3 columns (16.67% to 25% width)
-  // 20-25% of viewport height = 20-25vh, with rows at ~16.67vh, 1 row fits in range
-  const MAX_COLS = 3; // 25% of 12 columns (max)
-  const MIN_COLS = 2; // 16.67% of 12 columns (closer to 20%)
-  const MAX_ROWS = 1; // ~16.67vh per row (fits in 20-25% range)
+  // Filter cards based on selection
+  const filteredCards = cards.filter(card => {
+    const matchesCategory = selectedCategory === "all" || card.category === selectedCategory;
+    return matchesCategory;
+  });
 
-  // Available sizes in 20-25% range
-  const AVAILABLE_COLS = [2, 3]; // 16.67% and 25% width
-  const AVAILABLE_ROWS = [1]; // ~16.67vh
-
-  // Simple hash function for deterministic but varied assignment
-  const hash = (str: string): number => {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32bit integer
+  // Helper to generate unique widths for a 6-column grid (total 6 per row)
+  const getUniqueWidths = (count: number, rowIdx: number): number[] => {
+    if (count === 3) {
+      if (rowIdx % 3 === 0) return [3, 1, 2];
+      if (rowIdx % 3 === 1) return [2, 2, 2];
+      return [2, 1, 3];
     }
-    return Math.abs(hash);
+    if (count === 2) return [3, 3];
+    if (count === 1) return [6];
+    return Array(count).fill(Math.floor(6 / count));
   };
 
-  // Distribute columns among cards in a row to fill 12 columns, but not equally
-  const distributeColumns = (cards: CardData[], startIndex: number = 0): number[] => {
-    const numCards = cards.length;
-    if (numCards === 0) return [];
-    if (numCards === 1) return [12]; // Single card takes all
-    
-    // Start with minimum distribution (all MIN_COLS)
-    const distributions: number[] = new Array(numCards).fill(MIN_COLS);
-    let totalAssigned = MIN_COLS * numCards;
-    let remaining = 12 - totalAssigned;
-    
-    // If we can't even fill with minimums, something's wrong
-    if (remaining < 0) {
-      // This shouldn't happen with MIN_COLS=2, but handle it
-      return new Array(numCards).fill(Math.floor(12 / numCards));
+  // Helper to generate unique heights (rows span in grid)
+  const getUniqueHeights = (count: number, rowIdx: number): number[] => {
+    const heights: number[] = [];
+    const baseHeight = 13;
+    for (let i = 0; i < count; i++) {
+      let h = baseHeight + (rowIdx % 2); // Simpler variance
+      heights.push(Math.round(h));
     }
-    
-    // Create variety by distributing remaining columns unevenly
-    // Use card hash to determine which cards get extra columns
-    const cardHashes = cards.map((card, idx) => ({
-      index: idx,
-      hash: hash(`${card.id}-${startIndex + idx}`),
-    })).sort((a, b) => a.hash - b.hash);
-    
-    // Distribute remaining columns to create variety
-    // Strategy: Give some cards MAX_COLS, keep others at MIN_COLS
-    // This ensures variety while maintaining sum of 12
-    let idx = 0;
-    while (remaining > 0 && idx < cardHashes.length) {
-      const cardIdx = cardHashes[idx].index;
-      const currentVal = distributions[cardIdx];
-      
-      // Calculate how much we can add (up to MAX_COLS)
-      const maxAdd = MAX_COLS - currentVal;
-      if (maxAdd > 0) {
-        const toAdd = Math.min(remaining, maxAdd);
-        distributions[cardIdx] += toAdd;
-        remaining -= toAdd;
-      }
-      idx++;
-    }
-    
-    // If there's still remainder, distribute it as evenly as possible
-    // but maintain variety by not making all equal
-    if (remaining > 0) {
-      // Find cards that can still take more (but stay under MAX_COLS)
-      const availableCards = distributions
-        .map((val, idx) => ({ val, idx }))
-        .filter(item => item.val < MAX_COLS)
-        .sort((a, b) => a.val - b.val); // Prioritize smaller values
-      
-      for (const item of availableCards) {
-        if (remaining <= 0) break;
-        const canAdd = MAX_COLS - item.val;
-        const toAdd = Math.min(remaining, canAdd);
-        distributions[item.idx] += toAdd;
-        remaining -= toAdd;
-      }
-    }
-    
-    // Final verification: ensure sum is exactly 12
-    const currentSum = distributions.reduce((sum, val) => sum + val, 0);
-    if (currentSum !== 12) {
-      const diff = 12 - currentSum;
-      if (diff > 0) {
-        // Add to smallest values first
-        const sorted = distributions.map((val, idx) => ({ val, idx }))
-          .sort((a, b) => a.val - b.val);
-        for (let i = 0; i < diff && i < sorted.length; i++) {
-          if (distributions[sorted[i].idx] < MAX_COLS) {
-            distributions[sorted[i].idx]++;
-          }
-        }
-      } else {
-        // Subtract from largest values
-        const sorted = distributions.map((val, idx) => ({ val, idx }))
-          .sort((a, b) => b.val - a.val);
-        for (let i = 0; i < Math.abs(diff) && i < sorted.length; i++) {
-          if (distributions[sorted[i].idx] > MIN_COLS) {
-            distributions[sorted[i].idx]--;
-      }
-        }
-      }
-    }
-    
-    // Clamp all values to 2-3 range and verify sum
-    const clamped = distributions.map(cols => 
-      Math.max(MIN_COLS, Math.min(cols, MAX_COLS))
-    );
-    
-    // Final sum check - if not 12, adjust
-    const finalSum = clamped.reduce((sum, val) => sum + val, 0);
-    if (finalSum !== 12) {
-      const diff = 12 - finalSum;
-      if (diff > 0) {
-        // Add to cards that can take more
-        const sorted = clamped.map((val, idx) => ({ val, idx }))
-          .sort((a, b) => a.val - b.val);
-        for (let i = 0; i < diff && i < sorted.length; i++) {
-          if (clamped[sorted[i].idx] < MAX_COLS) {
-            clamped[sorted[i].idx]++;
-          }
-        }
-      } else {
-        // Subtract from cards that can give
-        const sorted = clamped.map((val, idx) => ({ val, idx }))
-          .sort((a, b) => b.val - a.val);
-        for (let i = 0; i < Math.abs(diff) && i < sorted.length; i++) {
-          if (clamped[sorted[i].idx] > MIN_COLS) {
-            clamped[sorted[i].idx]--;
-          }
-        }
-      }
-    }
-    
-    return clamped;
+    return heights;
   };
 
-  // Assign sizes for cards in a group (ensures they fill the row)
-  const getSizesForGroup = (cards: CardData[], startIndex: number = 0): Array<{ cols: number; rows: number }> => {
-    const colDistributions = distributeColumns(cards, startIndex);
-    return colDistributions.map((cols, idx) => ({
-      cols,
-      rows: MAX_ROWS, // Always 1 row
-    }));
-  };
+  // Group cards into rows
+  const filteredRows: Array<{ cards: CardData[]; widths: number[]; heights: number[] }> = [];
+  let currentCardIdx = 0;
+  let rowIdx = 0;
 
-  // Split cards into zones
-  const topZoneCards = cards.slice(0, TOP_ZONE_SIZE);
-  const middleZoneCards = cards.slice(MIDDLE_ZONE_START, BOTTOM_ZONE_START);
-  const bottomZoneCards = cards.slice(BOTTOM_ZONE_START);
+  while (currentCardIdx < filteredCards.length) {
+    const count = 3;
+    const rowCards = filteredCards.slice(currentCardIdx, currentCardIdx + count);
+    if (rowCards.length === 0) break;
 
-  // Calculate equal split around search bar
-  // Total cards in middle zone (excluding search bar)
-  const totalMiddleCards = middleZoneCards.length;
-  // Split equally: if odd, put extra card above
-  const cardsBeforeSearchBar = Math.ceil(totalMiddleCards / 2);
-  const cardsAfterSearchBar = Math.floor(totalMiddleCards / 2);
+    filteredRows.push({
+      cards: rowCards,
+      widths: getUniqueWidths(rowCards.length, rowIdx),
+      heights: getUniqueHeights(rowCards.length, rowIdx),
+    });
+
+    currentCardIdx += count;
+    rowIdx++;
+  }
 
   return (
     <main className="fixed inset-0 bg-white flex" style={{ width: "100vw", height: "100vh", margin: 0, padding: 0, maxWidth: "100vw", overflow: "hidden", position: "relative" }}>
@@ -241,9 +133,9 @@ export function SolutionsGrid() {
         isCollapsed={isSidebarCollapsed}
         onCollapseToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
-      
-      <div 
-        className="transition-all duration-300 overflow-hidden"
+
+      <div
+        className="transition-all duration-300 overflow-hidden relative flex flex-col"
         style={{
           marginLeft: isSidebarCollapsed ? '4rem' : '16rem',
           width: isSidebarCollapsed ? 'calc(100vw - 4rem)' : 'calc(100vw - 16rem)',
@@ -254,140 +146,95 @@ export function SolutionsGrid() {
         }}
       >
         <ScrollableGrid>
-        <div className="flex flex-col">
-          {/* Top Zone - Irregular layout */}
-        <div
-            className="grid border-t border-l border-r border-zinc-600 transition-all duration-300"
-            style={{
-              gridTemplateColumns: "repeat(12, 1fr)",
-              gridAutoRows: "minmax(calc(33.33vh / 2), auto)",
-              gridAutoFlow: "row",
-              gap: "1px",
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "1px",
-            }}
-          >
-            {topZoneCards.map((card, index) => {
-              // Calculate sizes for all top cards to fill the row
-              const allSizes = getSizesForGroup(topZoneCards, 0);
-              const size = allSizes[index];
-              return (
-                <SolutionCard
-                  key={`top-${card.id}`}
-                  id={card.id}
-                  title={card.title}
-                  description={card.description}
-                  category={card.category}
-                  cols={size.cols}
-                  rows={size.rows}
-                  isBlank={false}
-                  userId={card.userId}
-                />
-              );
-            })}
+          <div className="flex flex-col w-full min-h-full bg-white px-12 pt-12 pb-20">
+            {/* Header Title */}
+            <div className="flex flex-col items-center mb-10">
+              <h1 className="text-5xl font-bold text-zinc-900 tracking-tight">Solution Hub</h1>
+            </div>
+
+            {/* Natural Language Filter Header */}
+            <div className="flex items-center justify-center gap-4 mb-14 text-xl font-bold text-zinc-900">
+              <span className="whitespace-nowrap">Show me</span>
+              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                <SelectTrigger className="!bg-white border-2 border-blue-400 rounded-lg px-4 py-3 text-zinc-900 hover:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all cursor-pointer w-auto min-w-[180px] text-left font-normal h-auto text-base data-[placeholder]:text-zinc-400">
+                  <SelectValue placeholder="all" />
+                </SelectTrigger>
+                <SelectContent className="!bg-white border border-zinc-200 rounded-lg shadow-xl overflow-hidden">
+                  {categories.map((cat, index) => (
+                    <div key={cat}>
+                      <SelectItem
+                        value={cat}
+                        className="text-zinc-900 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 cursor-pointer transition-colors text-base py-3 px-4 border-none"
+                      >
+                        {cat}
+                      </SelectItem>
+                      {index < categories.length - 1 && (
+                        <div className="border-b border-zinc-100" />
+                      )}
+                    </div>
+                  ))}
+                </SelectContent>
+              </Select>
+              <span className="whitespace-nowrap">solutions, in</span>
+              <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+                <SelectTrigger className="!bg-white border-2 border-blue-400 rounded-lg px-4 py-3 text-zinc-900 hover:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all cursor-pointer w-auto min-w-[180px] text-left font-normal h-auto text-base data-[placeholder]:text-zinc-400">
+                  <SelectValue placeholder="any city" />
+                </SelectTrigger>
+                <SelectContent className="!bg-white border border-zinc-200 rounded-lg shadow-xl overflow-hidden">
+                  {locations.map((loc, index) => (
+                    <div key={loc}>
+                      <SelectItem
+                        value={loc}
+                        className="text-zinc-900 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 cursor-pointer transition-colors text-base py-3 px-4 border-none"
+                      >
+                        {loc}
+                      </SelectItem>
+                      {index < locations.length - 1 && (
+                        <div className="border-b border-zinc-100" />
+                      )}
+                    </div>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Robust 6-column Grid */}
+            <div
+              className="grid transition-all duration-300 max-w-7xl mx-auto w-full"
+              style={{
+                gridTemplateColumns: "repeat(6, 1fr)",
+                gridAutoRows: "12px",
+                gridAutoFlow: "row dense",
+                gap: "32px",
+                boxSizing: "border-box",
+                padding: "4px",
+              }}
+            >
+              {filteredRows.map((row) => {
+                const elements: React.ReactNode[] = [];
+
+                row.cards.forEach((card, cIdx) => {
+                  elements.push(
+                    <SolutionCard
+                      key={`card-${card.id}`}
+                      id={card.id}
+                      title={card.title}
+                      description={card.description}
+                      category={card.category}
+                      cols={row.widths[cIdx]}
+                      rows={row.heights[cIdx]}
+                      isBlank={false}
+                      userId={card.userId}
+                    />
+                  );
+                });
+
+                return elements;
+              })}
+            </div>
           </div>
-
-          {/* Middle Zone - Perfectly packed, no gaps */}
-          <div
-            className="grid border-l border-r border-zinc-600 transition-all duration-300"
-          style={{
-            gridTemplateColumns: "repeat(12, 1fr)",
-            gridAutoRows: "minmax(calc(33.33vh / 2), auto)",
-            gridAutoFlow: "row dense",
-            gap: "1px",
-            width: "100%",
-            boxSizing: "border-box",
-            padding: "1px",
-          }}
-        >
-            {/* Cards before search bar in middle zone */}
-            {middleZoneCards.slice(0, cardsBeforeSearchBar).map((card, index) => {
-              // Calculate sizes for all cards before search bar to fill the row
-              const cardsBefore = middleZoneCards.slice(0, cardsBeforeSearchBar);
-              const allSizes = getSizesForGroup(cardsBefore, 0);
-              const size = allSizes[index];
-            return (
-              <SolutionCard
-                  key={`mid-before-${card.id}`}
-                  id={card.id}
-                  title={card.title}
-                  description={card.description}
-                  category={card.category}
-                  cols={size.cols}
-                  rows={size.rows}
-                  isBlank={false}
-                  userId={card.userId}
-              />
-            );
-          })}
-
-            {/* Search bar card - integrated in middle zone */}
-          <SearchBarCard 
-            cols={8} 
-            rows={2} 
-            searchValue={searchQuery}
-            onSearchChange={setSearchQuery}
-          />
-
-            {/* Cards after search bar in middle zone */}
-            {middleZoneCards.slice(cardsBeforeSearchBar).map((card, index) => {
-              // Calculate sizes for all cards after search bar to fill the row
-              const cardsAfter = middleZoneCards.slice(cardsBeforeSearchBar);
-              const allSizes = getSizesForGroup(cardsAfter, cardsBeforeSearchBar);
-              const size = allSizes[index];
-              return (
-                <SolutionCard
-                  key={`mid-after-${card.id}`}
-                  id={card.id}
-                  title={card.title}
-                  description={card.description}
-                  category={card.category}
-                  cols={size.cols}
-                  rows={size.rows}
-                  isBlank={false}
-                  userId={card.userId}
-                />
-              );
-            })}
-          </div>
-
-          {/* Bottom Zone - Irregular layout */}
-          <div
-            className="grid border-l border-r border-b border-zinc-600 transition-all duration-300"
-            style={{
-              gridTemplateColumns: "repeat(12, 1fr)",
-              gridAutoRows: "minmax(calc(33.33vh / 2), auto)",
-              gridAutoFlow: "row",
-              gap: "1px",
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "1px",
-            }}
-          >
-            {bottomZoneCards.map((card, index) => {
-              // Calculate sizes for all bottom cards to fill the row
-              const allSizes = getSizesForGroup(bottomZoneCards, BOTTOM_ZONE_START);
-              const size = allSizes[index];
-            return (
-              <SolutionCard
-                  key={`bottom-${card.id}`}
-                  id={card.id}
-                  title={card.title}
-                  description={card.description}
-                  category={card.category}
-                  cols={size.cols}
-                  rows={size.rows}
-                  isBlank={false}
-                  userId={card.userId}
-              />
-            );
-          })}
-          </div>
-        </div>
-      </ScrollableGrid>
+        </ScrollableGrid>
       </div>
     </main>
   );
 }
-

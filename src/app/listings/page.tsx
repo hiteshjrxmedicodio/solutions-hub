@@ -10,6 +10,13 @@ import { ListingCard } from "./components/ListingCard";
 import { CreateListingModal } from "./components/CreateListingModal";
 import { ListingDetailModal } from "./components/ListingDetailModal";
 import { DeleteListingModal } from "./components/DeleteListingModal";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface Listing {
   _id: string;
@@ -25,6 +32,7 @@ interface Listing {
   status: string;
   createdAt: string;
 }
+
 
 function ListingsContent() {
   const { user, isLoaded } = useUser();
@@ -55,7 +63,7 @@ function ListingsContent() {
   const isSuperAdmin = userEmail === "hitesh.ms24@gmail.com" || userRole === "superadmin";
   // Use actingAs role if set, otherwise use actual role
   const effectiveRole = actingAs || userRole;
-  
+
   // Get unique categories from listings
   const allCategories = Array.from(
     new Set(listings.flatMap(listing => listing.category))
@@ -114,44 +122,44 @@ function ListingsContent() {
   }, [searchParams, isLoaded, isLoadingUserData]);
 
   const fetchListings = useCallback(async (showCardsLoading = false) => {
-      try {
-        if (showCardsLoading) {
-          setCardsLoading(true);
-        } else {
+    try {
+      if (showCardsLoading) {
+        setCardsLoading(true);
+      } else {
         setLoading(true);
-        }
-        let endpoint = '/api/listings';
-        
-        // Different filter logic for vendors vs customers
-        if (effectiveRole === 'vendor' || (isSuperAdmin && actingAs === 'vendor')) {
-          // Vendor filters
-          if (filter === 'active') {
-            endpoint = '/api/listings?status=active';
-          } else if (filter === 'my' && user?.id) {
-            // Listings where vendor has submitted proposals
-            endpoint = `/api/listings?vendorUserId=${user.id}`;
-          } else {
-            endpoint = '/api/listings';
-          }
+      }
+      let endpoint = '/api/listings';
+
+      // Different filter logic for vendors vs customers
+      if (effectiveRole === 'vendor' || (isSuperAdmin && actingAs === 'vendor')) {
+        // Vendor filters
+        if (filter === 'active') {
+          endpoint = '/api/listings?status=active';
+        } else if (filter === 'my' && user?.id) {
+          // Listings where vendor has submitted proposals
+          endpoint = `/api/listings?vendorUserId=${user.id}`;
         } else {
-          // Customer filters
+          endpoint = '/api/listings';
+        }
+      } else {
+        // Customer filters
         if (filter === 'my' && user?.id) {
           endpoint = `/api/listings?userId=${user.id}`;
         } else if (filter === 'active') {
           endpoint = '/api/listings?status=active';
-          } else if (filter === 'draft') {
-            endpoint = '/api/listings?status=draft';
+        } else if (filter === 'draft') {
+          endpoint = '/api/listings?status=draft';
         } else if (filter === 'all') {
           endpoint = '/api/listings';
-          }
         }
-        
-        const response = await fetch(endpoint);
-        if (!response.ok) {
-          throw new Error("Failed to fetch listings");
-        }
-        const data = await response.json();
-        if (data.success && data.data) {
+      }
+
+      const response = await fetch(endpoint);
+      if (!response.ok) {
+        throw new Error("Failed to fetch listings");
+      }
+      const data = await response.json();
+      if (data.success && data.data) {
         // Sort listings by createdAt (newest first) to ensure proper ordering
         const sortedListings = [...data.data].sort((a, b) => {
           const dateA = new Date(a.createdAt).getTime();
@@ -159,16 +167,16 @@ function ListingsContent() {
           return dateB - dateA; // Descending order (newest first)
         });
         setListings(sortedListings);
-        } else {
-          throw new Error("Invalid response format");
-        }
-      } catch (err) {
-        console.error("Error fetching listings:", err);
-        setError(err instanceof Error ? err.message : "Failed to load listings");
-      } finally {
-        if (showCardsLoading) {
-          setCardsLoading(false);
-        } else {
+      } else {
+        throw new Error("Invalid response format");
+      }
+    } catch (err) {
+      console.error("Error fetching listings:", err);
+      setError(err instanceof Error ? err.message : "Failed to load listings");
+    } finally {
+      if (showCardsLoading) {
+        setCardsLoading(false);
+      } else {
         setLoading(false);
       }
     }
@@ -218,34 +226,34 @@ function ListingsContent() {
   // Filter and sort listings by search query and filters
   const filteredListings = listings
     .filter((listing) => {
-    // Search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      const matchesSearch = 
-        listing.title.toLowerCase().includes(query) ||
-        listing.description.toLowerCase().includes(query) ||
-        listing.category.some(cat => cat.toLowerCase().includes(query));
-      if (!matchesSearch) return false;
-    }
-    
-    // Category filter
-    if (categoryFilter && !listing.category.includes(categoryFilter)) {
-      return false;
-    }
-    
-    // Priority filter
-    if (priorityFilter && listing.priority !== priorityFilter) {
-      return false;
-    }
-    
-    return true;
+      // Search filter
+      if (searchQuery.trim()) {
+        const query = searchQuery.toLowerCase();
+        const matchesSearch =
+          listing.title.toLowerCase().includes(query) ||
+          listing.description.toLowerCase().includes(query) ||
+          listing.category.some(cat => cat.toLowerCase().includes(query));
+        if (!matchesSearch) return false;
+      }
+
+      // Category filter
+      if (categoryFilter && !listing.category.includes(categoryFilter)) {
+        return false;
+      }
+
+      // Priority filter
+      if (priorityFilter && listing.priority !== priorityFilter) {
+        return false;
+      }
+
+      return true;
     })
     .sort((a, b) => {
       // Sort by createdAt (newest first)
       const dateA = new Date(a.createdAt).getTime();
       const dateB = new Date(b.createdAt).getTime();
       return dateB - dateA; // Descending order (newest first)
-  });
+    });
 
   // Show loading while checking user role
   if (!isLoaded || isLoadingUserData) {
@@ -310,94 +318,183 @@ function ListingsContent() {
         isCollapsed={isSidebarCollapsed}
         onCollapseToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
-      
-      <div className={`flex-1 transition-all duration-300 overflow-y-auto h-screen bg-zinc-50 ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"}`}>
-        <div className="pt-8 pb-12 px-8 h-full">
-          {/* Header Card */}
-          <div className="bg-gradient-to-r from-zinc-50 to-white rounded-2xl border border-zinc-200 shadow-sm p-8 mb-8">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <h1 className="text-4xl font-bold text-zinc-900 mb-3 tracking-tight">Project Requests</h1>
-                <p className="text-zinc-600 text-lg">
-                  Post your project requirements and connect with vendors who can help
+
+      <div className={`flex-1 transition-all duration-300 overflow-y-auto h-screen bg-white ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"}`}>
+        <div className="max-w-[1600px] mx-auto pt-10 pb-20 px-10">
+          {/* Clean White Header Section */}
+          <div className="relative mb-16 rounded-[2.5rem] bg-white border border-zinc-200 shadow-sm px-12 py-10">
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+              <div className="max-w-2xl">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-black uppercase tracking-[0.2em] mb-4">
+                  Marketplace Overview
+                </div>
+                <h1 className="text-5xl font-black tracking-tightest leading-none mb-6 text-zinc-900">
+                  Project Requests
+                </h1>
+                <p className="text-zinc-500 text-lg font-medium leading-relaxed">
+                  The central hub for healthcare innovation. Connect with the industry&apos;s leading vendors and streamline your procurement process through data-driven requests.
                 </p>
               </div>
+
               {user && effectiveRole !== "vendor" && (
                 <button
                   onClick={() => setIsCreateModalOpen(true)}
-                  className="px-6 py-3.5 bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white rounded-xl transition-all font-semibold shadow-md hover:shadow-lg flex items-center gap-2.5 transform hover:scale-105 active:scale-100"
+                  className="group relative flex-shrink-0 px-8 py-5 bg-gradient-to-r from-blue-600 to-teal-500 text-white rounded-2xl transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-[0_20px_40px_rgba(37,99,235,0.3)] hover:shadow-blue-500/40"
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-                  </svg>
-                  Create Request
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-black uppercase tracking-widest">Post New Request</span>
+                    <div className="p-1.5 bg-white/20 rounded-lg group-hover:bg-white/30 transition-colors">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M12 4v16m8-8H4" />
+                      </svg>
+                    </div>
+                  </div>
                 </button>
               )}
             </div>
           </div>
-          
-          {/* Main Content with Filters on Right */}
-          <div className="flex gap-6">
-            {/* Listings Grid - Left Side */}
-            <div className="flex-1 relative">
-              {/* Search Bar - Above all listings, matching first listing card width */}
-              <div className="mb-6">
-                <div className="relative w-full lg:w-[calc((100%-3rem)/3)]">
+
+          <div className="flex flex-col gap-12">
+            {/* Main Content Space - Full Width */}
+            <div className="w-full">
+              {/* Search and Filters Strip */}
+              <div className="flex flex-col xl:flex-row items-stretch gap-4 mb-10">
+                {/* Search Bar */}
+                <div className="relative flex-1 group">
+                  <div className="absolute inset-y-0 left-5 flex items-center pointer-events-none">
+                    <svg className="w-5 h-5 text-zinc-400 group-focus-within:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
                   <input
                     type="text"
-                    placeholder="Search project requests..."
+                    placeholder="Search innovation keywords..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full px-4 py-3 pl-11 text-sm border border-zinc-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:border-zinc-400 transition-all bg-white hover:bg-zinc-50 shadow-sm"
+                    className="w-full pl-14 pr-6 py-4 bg-white border border-zinc-200 rounded-2xl focus:border-blue-500/30 focus:ring-[6px] focus:ring-blue-500/5 transition-all outline-none text-zinc-900 font-bold placeholder:text-zinc-400 text-sm shadow-sm"
                   />
-                  <svg
-                    className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-zinc-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+                </div>
+
+                {/* Filter Dropdowns */}
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Status Filter */}
+                  <Select
+                    value={filter}
+                    onValueChange={(value) => setFilter(value as any)}
                   >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
+                    <SelectTrigger className="h-[52px] px-5 !bg-white border-2 border-blue-400 rounded-lg text-[10px] font-black uppercase tracking-widest text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-500 transition-all shadow-sm w-[160px]">
+                      <SelectValue placeholder="Status" className="text-zinc-900" />
+                    </SelectTrigger>
+                    <SelectContent className="!bg-white rounded-lg border border-zinc-200 shadow-xl z-[110] overflow-hidden">
+                      <SelectItem value="all" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">Every Status</SelectItem>
+                      <div className="border-b border-zinc-100" />
+                      <SelectItem value="active" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">Live Only</SelectItem>
+                      <div className="border-b border-zinc-100" />
+                      <SelectItem value="draft" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">Drafts / Archived</SelectItem>
+                      <div className="border-b border-zinc-100" />
+                      <SelectItem value="my" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">My Requests</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  {/* Category Filter */}
+                  <Select
+                    value={categoryFilter || "all"}
+                    onValueChange={(value) => setCategoryFilter(value === "all" ? "" : value)}
+                  >
+                    <SelectTrigger className="h-[52px] px-5 !bg-white border-2 border-blue-400 rounded-lg text-[10px] font-black uppercase tracking-widest text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-500 transition-all shadow-sm w-[180px]">
+                      <SelectValue placeholder="Categories" className="text-zinc-900" />
+                    </SelectTrigger>
+                    <SelectContent className="!bg-white rounded-lg border border-zinc-200 shadow-xl z-[110] overflow-hidden">
+                      <SelectItem value="all" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">All Categories</SelectItem>
+                      {allCategories.map((cat, index) => (
+                        <div key={cat}>
+                          <div className="border-b border-zinc-100" />
+                          <SelectItem value={cat} className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">{cat}</SelectItem>
+                        </div>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  {/* Priority Filter */}
+                  <Select
+                    value={priorityFilter || "all"}
+                    onValueChange={(value) => setPriorityFilter(value === "all" ? "" : value)}
+                  >
+                    <SelectTrigger className="h-[52px] px-5 !bg-white border-2 border-blue-400 rounded-lg text-[10px] font-black uppercase tracking-widest text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-500 transition-all shadow-sm w-[150px]">
+                      <SelectValue placeholder="Priority" className="text-zinc-900" />
+                    </SelectTrigger>
+                    <SelectContent className="!bg-white rounded-lg border border-zinc-200 shadow-xl z-[110] overflow-hidden">
+                      <SelectItem value="all" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">Any Priority</SelectItem>
+                      <div className="border-b border-zinc-100" />
+                      <SelectItem value="low" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">Low Impact</SelectItem>
+                      <div className="border-b border-zinc-100" />
+                      <SelectItem value="medium" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">Medium</SelectItem>
+                      <div className="border-b border-zinc-100" />
+                      <SelectItem value="high" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">High Strategic</SelectItem>
+                      <div className="border-b border-zinc-100" />
+                      <SelectItem value="urgent" className="text-[10px] font-black uppercase tracking-widest text-zinc-600 !bg-white hover:!bg-zinc-50 focus:!bg-zinc-50 data-[state=checked]:!bg-zinc-50 data-[state=checked]:text-zinc-900 cursor-pointer py-3 px-4 border-none">Urgent</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  {/* Clear Button (Optional visual cue) */}
+                  {(searchQuery || categoryFilter || priorityFilter || filter !== 'all') && (
+                    <button
+                      onClick={() => {
+                        setSearchQuery("");
+                        setCategoryFilter("");
+                        setPriorityFilter("");
+                        setFilter("all");
+                      }}
+                      className="p-4 bg-zinc-100 hover:bg-zinc-200 text-zinc-500 rounded-2xl transition-all active:scale-95"
+                      title="Reset Filters"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
               </div>
 
               {cardsLoading && (
-                <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-10 rounded-2xl">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-2 border-zinc-300 border-t-zinc-900 mx-auto mb-2"></div>
-                    <p className="text-sm text-zinc-600">Loading listings...</p>
+                <div className="fixed inset-0 bg-white/60 backdrop-blur-md flex items-center justify-center z-[100]">
+                  <div className="relative p-12 bg-white rounded-[3rem] shadow-2xl border border-zinc-100 flex flex-col items-center">
+                    <div className="w-16 h-16 border-4 border-zinc-100 border-t-blue-600 rounded-full animate-spin mb-6" />
+                    <p className="text-zinc-900 font-black uppercase tracking-widest text-xs">Syncing Registry...</p>
                   </div>
                 </div>
               )}
+
               {filteredListings.length === 0 && !cardsLoading ? (
-                <div className="text-center py-20 bg-gradient-to-br from-zinc-50 to-white rounded-2xl border border-zinc-200">
-                  <div className="w-20 h-20 bg-zinc-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <div className="py-32 flex flex-col items-center text-center px-6 bg-white rounded-[3rem] border-2 border-dashed border-zinc-200">
+                  <div className="w-24 h-24 bg-white rounded-[2rem] shadow-sm flex items-center justify-center mb-8">
                     <svg
-                      className="w-10 h-10 text-zinc-400"
+                      className="w-12 h-12 text-zinc-300"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
                     >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                     </svg>
                   </div>
-                  <h3 className="text-2xl font-bold text-zinc-900 mb-3">No requests found</h3>
-                  <p className="text-zinc-600 mb-8 text-lg max-w-md mx-auto">
-                    {searchQuery || categoryFilter || priorityFilter
-                      ? 'Try adjusting your filters to see more results'
-                      : 'Be the first to create a project request and connect with vendors'}
+                  <h3 className="text-3xl font-black text-zinc-900 mb-4 tracking-tightest">No Matching Requests</h3>
+                  <p className="text-zinc-500 font-medium text-lg max-w-sm mb-10 leading-relaxed">
+                    Adjust your search parameters or explore all active innovation categories.
                   </p>
-                  {user && !searchQuery && effectiveRole !== 'vendor' && (
-                    <button
-                      onClick={() => setIsCreateModalOpen(true)}
-                      className="px-8 py-3.5 bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white rounded-xl transition-all font-semibold shadow-md hover:shadow-lg transform hover:scale-105 active:scale-100"
-                    >
-                      Create Request
-                    </button>
-                  )}
+                  <button
+                    onClick={() => {
+                      setSearchQuery("");
+                      setCategoryFilter("");
+                      setPriorityFilter("");
+                      setFilter("all");
+                    }}
+                    className="px-8 py-3 bg-white text-zinc-900 border border-zinc-200 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-zinc-50 transition-all active:scale-95 shadow-sm"
+                  >
+                    Reset All Filters
+                  </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-10">
                   {filteredListings.map((listing) => (
                     <ListingCard
                       key={listing._id}
@@ -415,28 +512,26 @@ function ListingsContent() {
                       userId={listing.userId}
                       currentUserId={user?.id}
                       userEmail={user?.emailAddresses[0]?.emailAddress}
-                      userRole={effectiveRole}
+                      userRole={effectiveRole as string}
                       onClick={(id) => setSelectedListingId(id)}
                       onEdit={(id) => {
                         router.push(`/listings?edit=${id}`);
                       }}
                       onDelete={(id) => {
-                        // Find the listing to get its title
                         const listingToDelete = listings.find(l => l._id === id);
                         setDeleteListingTitle(listingToDelete?.title || "");
                         setDeleteListingId(id);
                       }}
                       onToggleStatus={async (id, newStatus) => {
-                          try {
-                            const response = await fetch(`/api/listings/${id}`, {
+                        try {
+                          const response = await fetch(`/api/listings/${id}`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ status: newStatus }),
-                            });
-                          
-                            const data = await response.json();
-                            if (data.success) {
-                            // Update the listing in the local state
+                          });
+
+                          const data = await response.json();
+                          if (data.success) {
                             setListings((prevListings) =>
                               prevListings.map((listing) =>
                                 listing._id === id
@@ -444,12 +539,12 @@ function ListingsContent() {
                                   : listing
                               )
                             );
-                            } else {
+                          } else {
                             throw new Error(data.error || 'Failed to update status');
-                            }
-                          } catch (error) {
+                          }
+                        } catch (error) {
                           console.error('Error toggling listing status:', error);
-                          alert(error instanceof Error ? error.message : 'Failed to update listing status. Please try again.');
+                          alert(error instanceof Error ? error.message : 'Failed to update listing status.');
                           throw error;
                         }
                       }}
@@ -458,170 +553,12 @@ function ListingsContent() {
                 </div>
               )}
             </div>
-            
-            {/* Filters Sidebar - Right Side */}
-            <div className="w-80 flex-shrink-0">
-              <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-6 sticky top-24">
-                <h2 className="text-xl font-bold text-zinc-900 mb-6">Filters</h2>
-                
-                <div className="space-y-6">
-                  {/* Status Filter Tabs - Different for vendors vs customers */}
-                  <div>
-                    <label className="block text-sm font-semibold text-zinc-900 mb-3">
-                      Status
-                    </label>
-                    <div className="flex flex-col gap-2">
-                      {(effectiveRole === 'vendor' || (isSuperAdmin && actingAs === 'vendor')) ? (
-                        // Vendor filters
-                        <>
-                          <button
-                            onClick={() => setFilter('all')}
-                            className={`px-4 py-2.5 text-left font-medium text-sm transition-all rounded-xl ${
-                              filter === 'all'
-                                ? 'bg-gradient-to-r from-blue-600 to-teal-600 text-white shadow-md'
-                                : 'bg-blue-50 text-zinc-700 hover:bg-blue-100'
-                            }`}
-                          >
-                            All Listings
-                          </button>
-                      <button
-                        onClick={() => setFilter('active')}
-                        className={`px-4 py-2.5 text-left font-medium text-sm transition-all rounded-xl ${
-                          filter === 'active'
-                            ? 'bg-gradient-to-r from-blue-600 to-teal-600 text-white shadow-md'
-                            : 'bg-blue-50 text-zinc-700 hover:bg-blue-100'
-                        }`}
-                      >
-                            Active Only
-                      </button>
-                      {user && (
-                        <button
-                          onClick={() => setFilter('my')}
-                          className={`px-4 py-2.5 text-left font-medium text-sm transition-all rounded-xl ${
-                            filter === 'my'
-                              ? 'bg-gradient-to-r from-blue-600 to-teal-600 text-white shadow-md'
-                              : 'bg-blue-50 text-zinc-700 hover:bg-blue-100'
-                          }`}
-                        >
-                              With My Proposals
-                        </button>
-                      )}
-                        </>
-                      ) : (
-                        // Customer filters
-                        <>
-                      <button
-                        onClick={() => setFilter('all')}
-                        className={`px-4 py-2.5 text-left font-medium text-sm transition-all rounded-xl ${
-                          filter === 'all'
-                            ? 'bg-gradient-to-r from-blue-600 to-teal-600 text-white shadow-md'
-                            : 'bg-blue-50 text-zinc-700 hover:bg-blue-100'
-                        }`}
-                      >
-                        All
-                      </button>
-                          <button
-                            onClick={() => setFilter('active')}
-                            className={`px-4 py-2.5 text-left font-medium text-sm transition-all rounded-xl ${
-                              filter === 'active'
-                                ? 'bg-gradient-to-r from-blue-600 to-teal-600 text-white shadow-md'
-                                : 'bg-blue-50 text-zinc-700 hover:bg-blue-100'
-                            }`}
-                          >
-                            Active Only
-                          </button>
-                          <button
-                            onClick={() => setFilter('draft')}
-                            className={`px-4 py-2.5 text-left font-medium text-sm transition-all rounded-xl ${
-                              filter === 'draft'
-                                ? 'bg-gradient-to-r from-blue-600 to-teal-600 text-white shadow-md'
-                                : 'bg-blue-50 text-zinc-700 hover:bg-blue-100'
-                            }`}
-                          >
-                            Draft
-                          </button>
-                          {user && (
-                            <button
-                              onClick={() => setFilter('my')}
-                              className={`px-4 py-2.5 text-left font-medium text-sm transition-all rounded-xl ${
-                                filter === 'my'
-                                  ? 'bg-gradient-to-r from-blue-600 to-teal-600 text-white shadow-md'
-                                  : 'bg-blue-50 text-zinc-700 hover:bg-blue-100'
-                              }`}
-                            >
-                              My Requests
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  
-                  {/* Category Filter */}
-                  <div>
-                    <label className="block text-sm font-semibold text-zinc-900 mb-3">
-                      Category
-                    </label>
-                    <select
-                      value={categoryFilter}
-                      onChange={(e) => setCategoryFilter(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-zinc-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:border-zinc-400 text-sm bg-white hover:bg-zinc-50 transition-colors"
-                    >
-                      <option value="">All Categories</option>
-                      {allCategories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  
-                  {/* Priority Filter */}
-                  <div>
-                    <label className="block text-sm font-semibold text-zinc-900 mb-3">
-                      Priority
-                    </label>
-                    <select
-                      value={priorityFilter}
-                      onChange={(e) => setPriorityFilter(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-zinc-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:border-zinc-400 text-sm bg-white hover:bg-zinc-50 transition-colors"
-                    >
-                      <option value="">All Priorities</option>
-                      <option value="low">Low</option>
-                      <option value="medium">Medium</option>
-                      <option value="high">High</option>
-                      <option value="urgent">Urgent</option>
-                    </select>
-                  </div>
-                  
-                  {/* Clear Filters */}
-                  {(categoryFilter || priorityFilter) && (
-                    <button
-                      onClick={() => {
-                        setCategoryFilter("");
-                        setPriorityFilter("");
-                      }}
-                      className="w-full px-4 py-2.5 border-2 border-zinc-300 rounded-xl hover:bg-zinc-50 hover:border-zinc-400 transition-all text-sm font-semibold text-zinc-700"
-                    >
-                      Clear Filters
-                    </button>
-                  )}
-                  
-                  {/* Results Count */}
-                  <div className="pt-5 border-t border-zinc-200">
-                    <p className="text-sm text-zinc-600">
-                      Showing <span className="font-bold text-zinc-900">{filteredListings.length}</span> of{' '}
-                      <span className="font-bold text-zinc-900">{listings.length}</span> requests
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
-      <CreateListingModal 
-        isOpen={isCreateModalOpen} 
+
+      <CreateListingModal
+        isOpen={isCreateModalOpen}
         onClose={() => {
           setIsCreateModalOpen(false);
           setEditListingId(null);
@@ -642,14 +579,14 @@ function ListingsContent() {
         onListingCreated={(listingId) => {
           // Set flag to prevent automatic refetch when we change filter
           isManuallyAddingListing.current = true;
-          
+
           // Fetch the newly created listing and add it to the top of the list
           fetch(`/api/listings/${listingId}`)
             .then((res) => res.json())
             .then((data) => {
               if (data.success && data.data) {
                 const newListing = data.data;
-                
+
                 // Add the new listing to the top of the current list immediately
                 setListings((prevListings) => {
                   // Remove the listing if it already exists (in case of duplicates)
@@ -661,7 +598,7 @@ function ListingsContent() {
                     return dateB - dateA; // Descending order (newest first)
                   });
                 });
-                
+
                 // If listing is draft and current filter is 'active', switch to 'all' so it's visible
                 // If filter is already 'all' or 'my', no need to change
                 if (newListing.status === 'draft' && filter === 'active') {
@@ -669,12 +606,12 @@ function ListingsContent() {
                   // The flag will prevent the useEffect from refetching
                   setFilter('all');
                 }
-                
+
                 // Reset flag after a delay to allow state updates to complete
                 setTimeout(() => {
                   isManuallyAddingListing.current = false;
                 }, 500);
-                
+
                 // Open the newly created listing in the detail modal
                 setTimeout(() => {
                   setSelectedListingId(listingId);
@@ -722,7 +659,7 @@ function ListingsContent() {
         }}
         onConfirm={async () => {
           if (!deleteListingId) return;
-          
+
           setIsDeleting(true);
           try {
             const response = await fetch(`/api/listings/${deleteListingId}`, {
@@ -734,8 +671,8 @@ function ListingsContent() {
               const endpoint = filter === 'my' && user?.id
                 ? `/api/listings?userId=${user.id}`
                 : filter === 'active'
-                ? '/api/listings?status=active'
-                : '/api/listings';
+                  ? '/api/listings?status=active'
+                  : '/api/listings';
               const res = await fetch(endpoint);
               const listData = await res.json();
               if (listData.success && listData.data) {

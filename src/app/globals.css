@@ -19,7 +19,8 @@
   }
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -70,12 +71,14 @@ select option {
 }
 
 select option:hover {
-  background-color: #e0f2fe !important; /* blue-50 */
+  background-color: #e0f2fe !important;
+  /* blue-50 */
 }
 
 select option:checked,
 select option:focus {
-  background: linear-gradient(to right, #2563eb, #0d9488) !important; /* blue-600 to teal-600 */
+  background: linear-gradient(to right, #2563eb, #0d9488) !important;
+  /* blue-600 to teal-600 */
   color: white !important;
 }
 
@@ -111,7 +114,8 @@ select:focus {
     gap: 0.75rem !important;
     padding: 1rem !important;
   }
-  .solutions-grid > * {
+
+  .solutions-grid>* {
     grid-column: span 4 !important;
     grid-row: span 1 !important;
   }
@@ -122,18 +126,21 @@ select:focus {
     grid-template-columns: repeat(8, 1fr) !important;
     gap: 0.875rem !important;
   }
-  .solutions-grid > *[data-cols="2"],
-  .solutions-grid > *[data-cols="3"] {
+
+  .solutions-grid>*[data-cols="2"],
+  .solutions-grid>*[data-cols="3"] {
     grid-column: span 4 !important;
   }
-  .solutions-grid > *[data-cols="4"],
-  .solutions-grid > *[data-cols="5"] {
+
+  .solutions-grid>*[data-cols="4"],
+  .solutions-grid>*[data-cols="5"] {
     grid-column: span 8 !important;
   }
-  .solutions-grid > *[data-cols="6"],
-  .solutions-grid > *[data-cols="7"],
-  .solutions-grid > *[data-cols="8"],
-  .solutions-grid > *[data-cols="12"] {
+
+  .solutions-grid>*[data-cols="6"],
+  .solutions-grid>*[data-cols="7"],
+  .solutions-grid>*[data-cols="8"],
+  .solutions-grid>*[data-cols="12"] {
     grid-column: span 8 !important;
   }
 }
@@ -143,6 +150,7 @@ select:focus {
   0% {
     transform: translateX(-100%);
   }
+
   100% {
     transform: translateX(100%);
   }
@@ -157,6 +165,7 @@ select:focus {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -172,6 +181,7 @@ select:focus {
     opacity: 0;
     transform: translateY(-8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -180,6 +190,38 @@ select:focus {
 
 .slide-in-from-top-2 {
   animation: slide-in-from-top-2 0.2s ease-out;
+}
+
+@keyframes slide-in-from-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.slide-in-from-bottom {
+  animation: slide-in-from-bottom 0.3s ease-out;
+}
+
+@keyframes bounce-slow {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-bounce-slow {
+  animation: bounce-slow 2s ease-in-out infinite;
 }
 
 /* Custom Scrollbar for Questionnaire */
@@ -211,4 +253,68 @@ textarea::placeholder {
 span[data-placeholder] {
   font-weight: normal !important;
   color: #71717a !important;
+}
+
+/* AI Agent Ball Animations */
+@keyframes pulse-slow {
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 8s linear infinite;
+}
+
+/* Fade in zoom animation */
+@keyframes fade-in-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fade-in {
+  animation: fade-in-zoom 0.5s ease-out;
+}
+
+.zoom-in {
+  animation: fade-in-zoom 0.7s ease-out;
+}
+
+/* Hide scrollbar utility */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }

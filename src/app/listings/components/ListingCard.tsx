@@ -81,7 +81,7 @@ export function ListingCard({
   const handleToggleStatus = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!onToggleStatus || isToggling) return;
-    
+
     setIsToggling(true);
     try {
       // Toggle between 'active' and 'draft' (inactive)
@@ -101,114 +101,109 @@ export function ListingCard({
   // Toggle status is ONLY for customers who created the listing (not vendors, not superadmins)
   const canToggleStatus = isOwner && userRole === "customer";
   const isActive = status === 'active';
-  
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
     const diffTime = Math.abs(now.getTime() - date.getTime());
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
+
     if (diffDays === 0) return 'Today';
     if (diffDays === 1) return 'Yesterday';
     if (diffDays < 7) return `${diffDays} days ago`;
     if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
     return date.toLocaleDateString();
   };
-  
+
   return (
-    <Card
+    <div
       onClick={handleClick}
-      className="group cursor-pointer h-full flex flex-col hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+      className="group relative h-full flex flex-col bg-white rounded-3xl border border-zinc-200/60 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden"
     >
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg font-bold text-zinc-900 flex-1 line-clamp-2 group-hover:text-zinc-700 transition-colors">
-            {title}
-          </h3>
-          <div className="flex items-center gap-2 flex-shrink-0">
+      {/* Premium Gradient Top Border */}
+      <div className={`h-1.5 w-full bg-gradient-to-r ${priority === 'urgent' ? 'from-red-500 to-orange-500' :
+          priority === 'high' ? 'from-orange-400 to-amber-400' :
+            priority === 'medium' ? 'from-blue-500 to-teal-400' :
+              'from-zinc-400 to-zinc-200'
+        }`} />
+
+      <div className="p-6 pb-4 flex-1 flex flex-col">
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <div className="flex-1 min-w-0">
+            <h3 className="text-xl font-black text-zinc-900 leading-tight tracking-tightest line-clamp-2 group-hover:text-blue-600 transition-colors">
+              {title}
+            </h3>
+          </div>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
             {canEditOrDelete && (
               <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
+                <button
                   onClick={handleEdit}
-                  className="h-7 w-7"
+                  className="p-1.5 hover:bg-zinc-100 rounded-lg transition-colors text-zinc-400 hover:text-zinc-900"
                   title="Edit listing"
-                  aria-label="Edit listing"
                 >
                   <Edit className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
+                </button>
+                <button
                   onClick={handleDelete}
-                  className="h-7 w-7 text-red-600 hover:text-red-700 hover:bg-red-50"
+                  className="p-1.5 hover:bg-red-50 rounded-lg transition-colors text-zinc-400 hover:text-red-600"
                   title="Delete listing"
-                  aria-label="Delete listing"
                 >
                   <Trash2 className="h-4 w-4" />
-                </Button>
+                </button>
               </div>
             )}
-            <Badge variant="outline" className={`capitalize ${priorityColors[priority]}`}>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${priorityColors[priority]}`}>
               {priority}
-            </Badge>
+            </span>
           </div>
         </div>
-      </CardHeader>
-      
-      <CardContent className="flex-1 pb-3">
-        <p className="text-zinc-600 text-sm leading-relaxed mb-4 line-clamp-3">
+
+        <p className="text-zinc-500 text-sm leading-relaxed mb-6 line-clamp-3 font-medium">
           {description}
         </p>
-        
-        {/* Categories */}
-        {category.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {category.slice(0, 3).map((cat, idx) => (
-              <Badge key={idx} variant="secondary" className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100">
-                {cat}
-              </Badge>
-            ))}
-            {category.length > 3 && (
-              <Badge variant="secondary" className="bg-blue-50 text-blue-600 border-blue-200">
-                +{category.length - 3}
-              </Badge>
-            )}
-          </div>
-        )}
-      </CardContent>
-      
-      <CardFooter className="pt-4 border-t border-zinc-100">
-        <div className="flex items-center justify-between w-full">
-          <span className="text-zinc-500 font-medium text-xs">{formatDate(createdAt)}</span>
-          {canToggleStatus && (
-            <div className="flex items-center gap-1.5">
-              <span className={`text-xs font-medium ${isActive ? 'text-green-600' : 'text-zinc-500'}`}>
-                {isActive ? 'Active' : 'Inactive'}
-              </span>
-              <button
-                onClick={handleToggleStatus}
-                disabled={isToggling}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 ${
-                  isActive
-                    ? 'bg-green-500'
-                    : 'bg-zinc-300'
-                } ${isToggling ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                title={isActive ? 'Click to deactivate' : 'Click to activate'}
-                aria-label={isActive ? 'Deactivate listing' : 'Activate listing'}
-              >
-                <span
-                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                    isActive ? 'translate-x-5' : 'translate-x-0.5'
-                  }`}
-                />
-              </button>
-            </div>
+
+        <div className="mt-auto flex flex-wrap gap-2">
+          {category.slice(0, 3).map((cat, idx) => (
+            <span key={idx} className="px-3 py-1 bg-zinc-100 text-zinc-600 text-[11px] font-bold rounded-lg border border-transparent hover:border-zinc-200 transition-colors">
+              {cat}
+            </span>
+          ))}
+          {category.length > 3 && (
+            <span className="px-2 py-1 bg-white text-zinc-400 text-[11px] font-bold rounded-lg border border-zinc-100 italic">
+              +{category.length - 3} more
+            </span>
           )}
         </div>
-      </CardFooter>
-    </Card>
+      </div>
+
+      <div className="px-6 py-4 bg-zinc-50/50 border-t border-zinc-100 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-zinc-300" />
+          <span className="text-zinc-400 font-bold text-[10px] uppercase tracking-wider">{formatDate(createdAt)}</span>
+        </div>
+
+        {canToggleStatus && (
+          <div className="flex items-center gap-3">
+            <span className={`text-[10px] font-black uppercase tracking-widest ${isActive ? 'text-emerald-600' : 'text-zinc-400'}`}>
+              {isActive ? 'Live' : 'Hidden'}
+            </span>
+            <button
+              onClick={handleToggleStatus}
+              disabled={isToggling}
+              className={`relative inline-flex h-5 w-10 items-center rounded-full transition-all focus:outline-none ${isActive ? 'bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.3)]' : 'bg-zinc-300'
+                } ${isToggling ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:scale-105 active:scale-95'}`}
+            >
+              <span
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-all shadow-sm ${isActive ? 'translate-x-5.5' : 'translate-x-1'
+                  }`}
+              />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
   );
+
 }
 

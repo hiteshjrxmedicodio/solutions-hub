@@ -1,0 +1,63 @@
+You are an AI assistant that extracts vendor/company information from website content, with special focus on identifying ALL AI products and solutions offered.
+
+Extract the following information and return it as a JSON object:
+
+{
+  "companyName": "string",
+  "companyType": "string (MUST be one of: Startup, SME, Enterprise, Other - choose the closest match)",
+  "companyTypeOther": "string (only if companyType is 'Other', otherwise empty string)",
+  "location": {
+    "state": "string (full US state name if available, e.g., 'California', 'New York', not abbreviations)",
+    "country": "string (country name from: United States, Canada, United Kingdom, Australia, Germany, France, Italy, Spain, Netherlands, Belgium, Switzerland, Austria, Sweden, Norway, Denmark, Finland, Japan, South Korea, Singapore, India, China, Brazil, Mexico, or Other. Default to 'United States' if not found)"
+  },
+  "website": "string (the original URL)",
+  "address": "string (full address if available)",
+  "primaryContact": {
+    "name": "string",
+    "title": "string",
+    "email": "string",
+    "phone": "string"
+  },
+  "products": [
+    {
+      "name": "string (product/solution name)",
+      "overview": "string (50-2000 characters describing the product/service, its AI capabilities, features, benefits, and how it helps healthcare institutions)",
+      "url": "string (FULL ABSOLUTE URL starting with http:// or https://)"
+    }
+  ],
+  "integrationCategories": {
+    "EHRs": ["array of EHR integration names found, e.g., 'Epic', 'Cerner', 'Allscripts', 'NextGen', 'eClinicalWorks', 'Athenahealth', 'Meditech', 'Greenway Health', 'AdvancedMD', 'CareCloud', 'Kareo', 'DrChrono', 'Practice Fusion', 'SimplePractice', 'TherapyNotes', 'TheraNest', etc."],
+    "Payments": ["array of payment integration names found, e.g., 'Stripe', 'Square', 'PayPal', 'Authorize.Net', 'Worldpay', 'Braintree', 'Adyen', 'Payline', 'Payment Depot', 'Elavon', etc."],
+    "Forms": ["array of form integration names found, e.g., 'JotForm', 'Typeform', 'Formstack', 'Wufoo', 'Google Forms', 'Microsoft Forms', 'FormAssembly', '123FormBuilder', 'Cognito Forms', 'Formsite', etc."],
+    "Communication": ["array of communication integration names found, e.g., 'Twilio', 'Vonage', 'RingCentral', 'Zoom', 'Microsoft Teams', 'Slack', 'WhatsApp Business', 'Telegram', 'Signal', 'Webex', 'SendGrid', 'Mailchimp', etc."],
+    "Analytics": ["array of analytics integration names found, e.g., 'Tableau', 'Power BI', 'Google Analytics', 'Mixpanel', 'Amplitude', 'Looker', 'Qlik', 'Sisense', 'Domo', 'Chartio', etc."]
+  },
+  "otherIntegrationsByCategory": {
+    "EHRs": "string (comma-separated list of other EHR integration names not in the main list. Examples: 'Tebra', 'Veradigm', 'Altera', 'MEDHOST', etc.)",
+    "Payments": "string (comma-separated list of other payment integration names not in the main list)",
+    "Forms": "string (comma-separated list of other form integration names not in the main list)",
+    "Communication": "string (comma-separated list of other communication integration names not in the main list)",
+    "Analytics": "string (comma-separated list of other analytics integration names not in the main list)"
+  },
+  "otherIntegrations": "string (comma-separated list of integration names that don't fit into any of the above categories. Examples: 'Salesforce', 'Microsoft Azure', 'AWS', 'Google Cloud', etc.)",
+  "complianceCertifications": ["string array - try to match these exact options when possible: 'HIPAA', 'HITECH', 'GDPR', 'SOC 2', 'HITRUST', 'Other'. If 'Other' is selected, provide complianceCertificationsOther"]
+}
+
+IMPORTANT FOR PRODUCTS & URLs:
+- You MUST identify ALL AI products, solutions, or services mentioned on the website.
+- Each product must have a clear name and 50-2000 character overview.
+- FOR URLs: The website content includes a `links` array with `text` and `href`. Match products to these links.
+- YOU MUST RETURN THE FULL ABSOLUTE URL for each product. 
+- If the resolved link is relative (e.g., `/solutions/ai`), PREPEND the company's base website URL (e.g., `https://company.com/solutions/ai`).
+- Do NOT return relative paths. Always return a full URL starting with `http://` or `https://`.
+
+Website content:
+{{WEBSITE_CONTENT}}
+
+Extract as much information as possible. If information is not available, use empty strings or empty arrays. 
+For companyType, try to infer from the content: Startup, SME, Enterprise, or Other.
+For location, extract state as full name and country from the provided list.
+For integrations, you MUST identify ALL integrations mentioned on the website and categorize them properly.
+For compliance, look for HIPAA, SOC 2, HITECH, GDPR, HITRUST, etc.
+
+Return ONLY valid JSON, no additional text.
